@@ -2037,18 +2037,155 @@ function RecordPanel({ title, icon: Icon, rows, iconColor }) {
             ? React.createElement(EmptyState, { icon: Icon, text: "Not enough match data yet." })
             : rows.map((r, i) => React.createElement(RecordRow, { key: r.key || i, rank: i, ...r }))));
 }
+function computeTournamentPlayerRecords(matches, tournamentId) {
+    const played = tournamentMatches(matches, tournamentId);
+    const players = new Map();
+    const ensure = (id, name) => {
+        if (!id) return null;
+        if (!players.has(id)) players.set(id, { id, name: name || "Unknown player", teamNames: new Set(), matchIds: new Set(), innings: 0, notOuts: 0, runs: 0, balls: 0, fours: 0, sixes: 0, fifties: 0, hundreds: 0, highest: 0, wickets: 0, bowlBalls: 0, conceded: 0, catches: 0, stumpings: 0, runOuts: 0, bestBowlingWickets: -1, bestBowlingRuns: null, battingHistory: [], bowlingHistory: [], matchHistory: [] });
+        const r = players.get(id);
+        if (name) r.name = name;
+        return r;
+    };
+    played.forEach((m) => {
+        const innings = [m.inn1, m.inn2];
+        const teamIds = [m.inn1TeamId, m.inn2TeamId];
+        const teamNames = teamIds.map((id, i) => id === m.teamAId ? m.teamAName : id === m.teamBId ? m.teamBName : (i === 0 ? m.teamAName : m.teamBName));
+        innings.forEach((inn, idx) => {
+            if (!inn) return;
+            const battingTeam = teamNames[idx] || "Unknown team";
+            const bowlingTeam = teamNames[1 - idx] || "Unknown team";
+            const opponent = bowlingTeam;
+            const opponentPlayers = new Map((innings[1 - idx]?.battingCard || []).filter(p => p?.id && p?.name).map(p => [p.name, p]));
+            (inn.battingCard || []).forEach((b) => {
+                const r = ensure(b.id, b.name);
+                if (!r) return;
+                r.matchIds.add(m.id);
+                r.teamNames.add(battingTeam);
+                if (Number(b.balls) > 0 || b.out) {
+                    const runs = Number(b.runs) || 0;
+                    const balls = Number(b.balls) || 0;
+                    r.innings += 1;
+                    r.runs += runs;
+                    r.balls += balls;
+                    r.fours += Number(b.fours) || 0;
+                    r.sixes += Number(b.sixes) || 0;
+                    if (b.out) { /* dismissed innings */ } else r.notOuts += 1;
+                    r.highest = Math.max(r.highest, runs);
+                    if (runs >= 100) r.hundreds += 1;
+                    else if (runs >= 50) r.fifties += 1;
+                    r.battingHistory.push({ date: m.date, opponent, team: battingTeam, score: `${runs}${b.out ? "" : "*"}`, balls, fours: Number(b.fours) || 0, sixes: Number(b.sixes) || 0, innings: idx + 1 });
+                }
+            });
+            (inn.bowlingCard || []).forEach((b) => {
+                const r = ensure(b.id, b.name);
+                if (!r) return;
+                r.matchIds.add(m.id);
+                r.teamNames.add(bowlingTeam);
+                const wkts = Number(b.wkts) || 0;
+                const balls = Number(b.balls) || 0;
+                const runs = Number(b.runs) || 0;
+                r.wickets += wkts;
+                r.bowlBalls += balls;
+                r.conceded += runs;
+                if (wkts > r.bestBowlingWickets || (wkts === r.bestBowlingWickets && (r.bestBowlingRuns === null || runs < r.bestBowlingRuns))) {
+                    r.bestBowlingWickets = wkts;
+                    r.bestBowlingRuns = runs;
+                }
+                r.bowlingHistory.push({ date: m.date, opponent, team: bowlingTeam, balls, runs, wickets: wkts, maidens: Number(b.maidens) || 0 });
+            });
+            (inn.deliveries || []).forEach((d) => {
+                if (!d.isWicket || !d.fielder) return;
+                const fielder = opponentPlayers.get(d.fielder);
+                if (!fielder) return;
+                const r = ensure(fielder.id, fielder.name);
+                if (!r) return;
+                r.matchIds.add(m.id);
+                r.teamNames.add(bowlingTeam);
+                if (d.dismissalType === "caught") r.catches += 1;
+                else if (d.dismissalType === "stumped") r.stumpings += 1;
+                else if (d.dismissalType === "run out") r.runOuts += 1;
+            });
+        });
+        // Every player listed in a batting card is part of that match's XI, including DNB players.
+        innings.forEach((inn, idx) => (inn?.battingCard || []).forEach((b) => {
+            const r = ensure(b.id, b.name);
+            if (!r) return;
+            r.matchIds.add(m.id);
+            r.teamNames.add(teamNames[idx] || "Unknown team");
+            if (!r.matchHistory.some((x) => x.matchId === m.id)) r.matchHistory.push({ matchId: m.id, date: m.date, opponent: teamNames[1 - idx] || "Opponent", result: m.margin, batting: null, bowling: null });
+        }));
+        innings.forEach((inn, idx) => {
+            if (!inn) return;
+            (inn.battingCard || []).forEach((b) => {
+                const r = players.get(b.id);
+                const h = r?.matchHistory.find(x => x.matchId === m.id);
+                if (h && (Number(b.balls) > 0 || b.out)) h.batting = `${Number(b.runs) || 0}${b.out ? "" : "*"} (${Number(b.balls) || 0})`;
+            });
+            (inn.bowlingCard || []).forEach((b) => {
+                const r = players.get(b.id);
+                const h = r?.matchHistory.find(x => x.matchId === m.id);
+                if (h) h.bowling = `${Math.floor((Number(b.balls) || 0) / 6)}.${(Number(b.balls) || 0) % 6}-${Number(b.maidens) || 0}-${Number(b.runs) || 0}-${Number(b.wkts) || 0}`;
+            });
+        });
+    });
+    return Array.from(players.values()).map(r => ({
+        ...r,
+        teamNames: Array.from(r.teamNames).filter(Boolean),
+        matches: r.matchIds.size,
+        average: (r.innings - r.notOuts) > 0 ? r.runs / (r.innings - r.notOuts) : null,
+        strikeRate: r.balls ? r.runs * 100 / r.balls : null,
+        economy: r.bowlBalls ? r.conceded * 6 / r.bowlBalls : null,
+        bowlingAverage: r.wickets ? r.conceded / r.wickets : null,
+        bowlingSR: r.wickets ? r.bowlBalls / r.wickets : null,
+        oversText: `${Math.floor(r.bowlBalls / 6)}.${r.bowlBalls % 6}`,
+        bestBowling: r.bestBowlingWickets < 0 ? "—" : `${r.bestBowlingWickets}/${r.bestBowlingRuns}`
+    })).sort((a,b) => a.name.localeCompare(b.name));
+}
+function PlayerPersonalRecords({ data }) {
+    const [tournamentId, setTournamentId] = useState(data.tournaments[0]?.id || "");
+    const [query, setQuery] = useState("");
+    const [selectedId, setSelectedId] = useState("");
+    const records = tournamentId ? computeTournamentPlayerRecords(data.matches, tournamentId) : [];
+    const filtered = records.filter(p => p.name.toLowerCase().includes(query.trim().toLowerCase()));
+    const selected = records.find(p => p.id === selectedId) || (filtered.length === 1 ? filtered[0] : null);
+    const panel = { ...card, marginBottom: 18 };
+    const stat = (label, value) => React.createElement("div", { style: { background: C.panelAlt, border: `1px solid ${C.lineSoft}`, borderRadius: 9, padding: "10px 12px", minWidth: 0 } }, React.createElement("div", { style: { fontSize: 9.5, color: C.textFaint, textTransform: "uppercase", letterSpacing: ".06em" } }, label), React.createElement("div", { style: { fontSize: 19, fontWeight: 750, marginTop: 3, color: C.text } }, value));
+    return React.createElement("div", { style: panel },
+        React.createElement("div", { style: sectionTitle }, React.createElement(Users, { size: 16 }), " Player Personal Records"),
+        React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 10, marginBottom: 12 } },
+            React.createElement("select", { style: input, value: tournamentId, onChange: e => { setTournamentId(e.target.value); setSelectedId(""); setQuery(""); } }, React.createElement("option", { value: "" }, "Select tournament"), data.tournaments.map(t => React.createElement("option", { key: t.id, value: t.id }, t.name))),
+            React.createElement("input", { style: input, value: query, onChange: e => { setQuery(e.target.value); setSelectedId(""); }, placeholder: "Search player by name…", disabled: !tournamentId })),
+        !data.tournaments.length ? React.createElement(EmptyState, { icon: Trophy, text: "Create a tournament first. Player records are kept separately for each tournament." }) :
+        !tournamentId ? React.createElement(EmptyState, { icon: Award, text: "Select a tournament to search its player records." }) :
+        records.length === 0 ? React.createElement(EmptyState, { icon: Award, text: "No completed matches in this tournament yet." }) :
+        React.createElement(React.Fragment, null,
+            React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 7, marginBottom: 14 } }, filtered.slice(0, 12).map(p => React.createElement("button", { key: p.id, onClick: () => setSelectedId(p.id), style: { ...btn, borderColor: selected?.id === p.id ? C.accent2 : C.lineSoft, background: selected?.id === p.id ? "rgba(95,191,135,.12)" : C.panelAlt } }, p.name)),
+                filtered.length > 12 && React.createElement("span", { style: { alignSelf: "center", fontSize: 10.5, color: C.textFaint } }, `+${filtered.length - 12} more — refine search`),
+                filtered.length === 0 && React.createElement("span", { style: { color: C.textFaint, fontSize: 11.5 } }, "No player found.")),
+            selected && React.createElement(React.Fragment, null,
+                React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, margin: "6px 0 12px", flexWrap: "wrap" } }, React.createElement("div", { style: { fontFamily: serif, fontSize: 20, fontWeight: 700 } }, selected.name), React.createElement("div", { style: { fontSize: 10.5, color: C.textFaint } }, `${selected.matches} matches · ${selected.teamNames.join(" / ") || "Team not recorded"}`)),
+                React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(105px,1fr))", gap: 8, marginBottom: 14 } },
+                    stat("Matches", selected.matches), stat("Runs", selected.runs), stat("Average", selected.average == null ? "—" : selected.average.toFixed(2)), stat("Strike rate", selected.strikeRate == null ? "—" : selected.strikeRate.toFixed(2)), stat("Highest", selected.highest), stat("50s / 100s", `${selected.fifties} / ${selected.hundreds}`), stat("4s / 6s", `${selected.fours} / ${selected.sixes}`), stat("Wickets", selected.wickets), stat("Best bowling", selected.bestBowling), stat("Bowl avg", selected.bowlingAverage == null ? "—" : selected.bowlingAverage.toFixed(2)), stat("Economy", selected.economy == null ? "—" : selected.economy.toFixed(2)), stat("Bowl SR", selected.bowlingSR == null ? "—" : selected.bowlingSR.toFixed(2)), stat("Overs", selected.oversText), stat("Catches", selected.catches), stat("Stumpings", selected.stumpings), stat("Run-outs", selected.runOuts)),
+                React.createElement("div", { style: { marginTop: 12, fontWeight: 700, fontSize: 12, color: C.accent2 } }, "Match-by-match history"),
+                selected.matchHistory.slice().sort((a,b) => new Date(b.date) - new Date(a.date)).map((h, i) => React.createElement("div", { key: h.matchId, style: { padding: "9px 2px", borderBottom: `1px solid ${C.lineSoft}`, fontSize: 11.5, display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" } }, React.createElement("div", null, React.createElement("b", null, `vs ${h.opponent || "Opponent"}`), React.createElement("div", { style: { color: C.textFaint, fontSize: 10 } }, h.date ? new Date(h.date).toLocaleDateString() : "Date unavailable")), React.createElement("div", { style: { textAlign: "right" } }, h.batting && React.createElement("div", null, `Bat: ${h.batting}`), h.bowling && React.createElement("div", null, `Bowl: ${h.bowling}`), React.createElement("div", { style: { color: C.textFaint, fontSize: 10 } }, h.result || ""))))
+            )
+        )
+    );
+}
 function RecordsTab({ data }) {
     const recs = computeRecords(data.matches);
     if (data.matches.length === 0)
-        return React.createElement("div", { style: card },
-            React.createElement(EmptyState, { icon: Award, text: "Play a few matches and league records will appear here." }));
-    return (React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 } },
-        React.createElement(RecordPanel, { title: "Top Run Scorers", icon: Award, iconColor: C.gold, rows: recs.topScorers.map((b) => ({ name: b.name, statValue: b.runs, statLabel: "runs", sub: `${b.innings} inn · ${b.balls} balls` })) }),
-        React.createElement(RecordPanel, { title: "Highest Strike Rate", icon: Zap, iconColor: C.accent2, rows: recs.bestStrikeRate.map((b) => ({ name: b.name, statValue: ((b.runs / b.balls) * 100).toFixed(1), statLabel: "SR", sub: `${b.runs} runs off ${b.balls} balls` })) }),
-        React.createElement(RecordPanel, { title: "Most Sixes", icon: Flame, iconColor: C.red, rows: recs.mostSixes.map((b) => ({ name: b.name, statValue: b.sixes, statLabel: "sixes", sub: `${b.innings} innings` })) }),
-        React.createElement(RecordPanel, { title: "Most Fours", icon: Target, iconColor: C.accent, rows: recs.mostFours.map((b) => ({ name: b.name, statValue: b.fours, statLabel: "fours", sub: `${b.innings} innings` })) }),
-        React.createElement("div", { style: { gridColumn: "1 / -1" } },
-            React.createElement(RecordPanel, { title: "Top Wicket Takers", icon: Trophy, iconColor: C.gold, rows: recs.topWicketTakers.map((b) => ({ name: b.name, statValue: b.wkts, statLabel: "wkts", sub: `${(b.balls / 6).toFixed(1)} overs · ${b.runs} runs conceded` })) }))));
+        return React.createElement("div", { style: card }, React.createElement(EmptyState, { icon: Award, text: "Play a few matches and player records will appear here." }));
+    return React.createElement(React.Fragment, null,
+        React.createElement(PlayerPersonalRecords, { data }),
+        React.createElement("div", { style: { ...eyebrow, margin: "0 0 10px 2px" } }, "ALL-MATCH LEADERBOARDS"),
+        React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 } },
+            React.createElement(RecordPanel, { title: "Top Run Scorers", icon: Award, iconColor: C.gold, rows: recs.topScorers.map((b) => ({ name: b.name, statValue: b.runs, statLabel: "runs", sub: `${b.innings} inn · ${b.balls} balls` })) }),
+            React.createElement(RecordPanel, { title: "Highest Strike Rate", icon: Zap, iconColor: C.accent2, rows: recs.bestStrikeRate.map((b) => ({ name: b.name, statValue: ((b.runs / b.balls) * 100).toFixed(1), statLabel: "SR", sub: `${b.runs} runs off ${b.balls} balls` })) }),
+            React.createElement(RecordPanel, { title: "Most Sixes", icon: Flame, iconColor: C.red, rows: recs.mostSixes.map((b) => ({ name: b.name, statValue: b.sixes, statLabel: "sixes", sub: `${b.innings} innings` })) }),
+            React.createElement(RecordPanel, { title: "Most Fours", icon: Target, iconColor: C.accent, rows: recs.mostFours.map((b) => ({ name: b.name, statValue: b.fours, statLabel: "fours", sub: `${b.innings} innings` })) }),
+            React.createElement("div", { style: { gridColumn: "1 / -1" } }, React.createElement(RecordPanel, { title: "Top Wicket Takers", icon: Trophy, iconColor: C.gold, rows: recs.topWicketTakers.map((b) => ({ name: b.name, statValue: b.wkts, statLabel: "wkts", sub: `${(b.balls / 6).toFixed(1)} overs · ${b.runs} runs conceded` })) }))));
 }
 // ============================================================================
 // HISTORY TAB
