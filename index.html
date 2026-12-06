@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#081410"><title>T20 Cricket League Simulator</title><style>*{box-sizing:border-box}html,body,#root{margin:0;min-height:100%;background:#081410}body{overflow-x:hidden}button,input,select{font:inherit}@media(max-width:760px){.desktop-only{display:none!important}.mobile-stack{grid-template-columns:1fr!important}.mobile-scroll{overflow-x:auto}.mobile-full{width:100%!important}.mobile-hide{display:none!important}table{min-width:560px}.app-shell{padding:16px 10px 32px!important}.app-title{font-size:25px!important}.tabs{overflow-x:auto;flex-wrap:nowrap!important;padding-bottom:10px!important}.tabs button{flex:0 0 auto}.card{padding:14px!important}.grid-responsive{grid-template-columns:1fr!important}.form-grid{grid-template-columns:1fr 1fr!important}.rotation-grid{grid-template-columns:repeat(5,1fr)!important}}
+<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#081410"><title>Cricket League Simulator</title><style>*{box-sizing:border-box}html,body,#root{margin:0;min-height:100%;background:#081410}body{overflow-x:hidden}button,input,select{font:inherit}@media(max-width:760px){.desktop-only{display:none!important}.mobile-stack{grid-template-columns:1fr!important}.mobile-scroll{overflow-x:auto}.mobile-full{width:100%!important}.mobile-hide{display:none!important}table{min-width:560px}.app-shell{padding:16px 10px 32px!important}.app-title{font-size:25px!important}.tabs{overflow-x:auto;flex-wrap:nowrap!important;padding-bottom:10px!important}.tabs button{flex:0 0 auto}.card{padding:14px!important}.grid-responsive{grid-template-columns:1fr!important}.form-grid{grid-template-columns:1fr 1fr!important}.rotation-grid{grid-template-columns:repeat(5,1fr)!important}}
 @media print {
   @page { size: A4; margin: 10mm; }
   body.printing-scorecard { background: #fff !important; }
@@ -21,7 +21,7 @@
   body.printing-scorecard .scorecard-export-overlay { display: block !important; }
 }
 
-.scorecard-export-overlay{display:none} .sc-page{break-after:page;page-break-after:always;min-height:250mm;box-sizing:border-box}.sc-page:last-child{break-after:auto;page-break-after:auto}.tier-page-first{break-before:auto;page-break-before:auto}.sc-page .sc-header{margin-bottom:12px}.sc-page .sc-section{break-inside:auto}.sc-header{background:linear-gradient(135deg,#0D2A20,#184633);color:#fff;border-radius:18px;padding:22px;text-align:center;border:1px solid #3E8562}.sc-brand{font-size:10px;letter-spacing:2px;color:#B8D3C2;font-weight:800}.sc-title{font-size:27px;font-weight:800;margin:8px 0}.sc-title span{color:#8FB3A0;font-size:16px}.sc-result{font-size:15px;color:#7FE0A8;font-weight:800}.sc-meta{margin-top:6px;color:#B8D3C2;font-size:10px}.sc-potm{margin-top:10px;color:#F0C75E;font-size:11px;font-weight:800}.sc-resimulated{text-align:center;margin:10px 0;padding:7px;border-radius:8px;background:#FBE8E5;color:#A43E32;font-weight:800;font-size:10px}.sc-section{background:#fff;border:1px solid #CBD8D1;border-radius:12px;padding:14px;margin:14px 0}.sc-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.sc-kicker{font-size:9px;letter-spacing:1.5px;color:#5A7466;font-weight:800}.sc-section h2{font-size:19px;color:#143B2B;margin:4px 0 0}.sc-total{font-size:23px;font-weight:800;color:#143B2B}.sc-total span{font-size:10px;color:#5A7466}.sc-section h3{font-size:11px;color:#1D6B47;margin:13px 0 6px}.sc-section table{width:100%;border-collapse:collapse;font-size:8.5pt}.sc-section th{background:#173629;color:#fff;text-align:left;font-size:7.5pt;padding:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sc-section td{padding:5px;border-bottom:1px solid #DDE6E0}.sc-section .player{font-weight:700}.sc-section .tier{font-weight:800;color:#143B2B;background:#F0C75E;border-radius:8px;padding:2px 5px}.sc-small{color:#5A7466;font-size:8.5pt;line-height:1.45}.page-break-after{break-after:page;page-break-after:always}.tier-page{break-before:page;page-break-before:always}</style></head><body><div id="startup" style="font-family:Arial,sans-serif;background:#081410;color:#93AD9F;min-height:100vh;padding:40px;text-align:center">Loading T20 League Simulator…</div><div id="root"></div><script>window.addEventListener('error',function(e){var s=document.getElementById('startup');if(s){s.innerHTML='<div style="max-width:700px;margin:auto"><h2 style="color:#E0B85A">Simulator could not start</h2><p>'+String(e.message||e.error||'Unknown browser error').replace(/[<>]/g,'')+'</p><p>The local simulator failed to load. If this message appears again, send me a screenshot of it.</p></div>';} });</script><script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script><script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script><script>const { useState, useEffect, useMemo, useCallback } = React;
+.scorecard-export-overlay{display:none} .sc-page{break-after:page;page-break-after:always;min-height:250mm;box-sizing:border-box}.sc-page:last-child{break-after:auto;page-break-after:auto}.tier-page-first{break-before:auto;page-break-before:auto}.sc-page .sc-header{margin-bottom:12px}.sc-page .sc-section{break-inside:auto}.sc-header{background:linear-gradient(135deg,#0D2A20,#184633);color:#fff;border-radius:18px;padding:22px;text-align:center;border:1px solid #3E8562}.sc-brand{font-size:10px;letter-spacing:2px;color:#B8D3C2;font-weight:800}.sc-title{font-size:27px;font-weight:800;margin:8px 0}.sc-title span{color:#8FB3A0;font-size:16px}.sc-result{font-size:15px;color:#7FE0A8;font-weight:800}.sc-meta{margin-top:6px;color:#B8D3C2;font-size:10px}.sc-potm{margin-top:10px;color:#F0C75E;font-size:11px;font-weight:800}.sc-resimulated{text-align:center;margin:10px 0;padding:7px;border-radius:8px;background:#FBE8E5;color:#A43E32;font-weight:800;font-size:10px}.sc-section{background:#fff;border:1px solid #CBD8D1;border-radius:12px;padding:14px;margin:14px 0}.sc-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.sc-kicker{font-size:9px;letter-spacing:1.5px;color:#5A7466;font-weight:800}.sc-section h2{font-size:19px;color:#143B2B;margin:4px 0 0}.sc-total{font-size:23px;font-weight:800;color:#143B2B}.sc-total span{font-size:10px;color:#5A7466}.sc-section h3{font-size:11px;color:#1D6B47;margin:13px 0 6px}.sc-section table{width:100%;border-collapse:collapse;font-size:8.5pt}.sc-section th{background:#173629;color:#fff;text-align:left;font-size:7.5pt;padding:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sc-section td{padding:5px;border-bottom:1px solid #DDE6E0}.sc-section .player{font-weight:700}.sc-section .tier{font-weight:800;color:#143B2B;background:#F0C75E;border-radius:8px;padding:2px 5px}.sc-small{color:#5A7466;font-size:8.5pt;line-height:1.45}.page-break-after{break-after:page;page-break-after:always}.tier-page{break-before:page;page-break-before:always}</style></head><body><div id="startup" style="font-family:Arial,sans-serif;background:#081410;color:#93AD9F;min-height:100vh;padding:40px;text-align:center">Loading Cricket League Simulator…</div><div id="root"></div><script>window.addEventListener('error',function(e){var s=document.getElementById('startup');if(s){s.innerHTML='<div style="max-width:700px;margin:auto"><h2 style="color:#E0B85A">Simulator could not start</h2><p>'+String(e.message||e.error||'Unknown browser error').replace(/[<>]/g,'')+'</p><p>The local simulator failed to load. If this message appears again, send me a screenshot of it.</p></div>';} });</script><script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script><script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script><script>const { useState, useEffect, useMemo, useCallback } = React;
 const Icon = ({ children, ...p }) => React.createElement("span", { ...p, style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '1em', lineHeight: 1, ...(p.style || {}) } }, children || '•');
 const Users = () => React.createElement(Icon, null, "\uD83D\uDC65"), MapPin = () => React.createElement(Icon, null, "\uD83D\uDCCD"), Shield = () => React.createElement(Icon, null, "\uD83D\uDEE1\uFE0F"), PlayCircle = () => React.createElement(Icon, null, "\u25B6\uFE0F"), Trophy = () => React.createElement(Icon, null, "\uD83C\uDFC6"), Clock = () => React.createElement(Icon, null, "\u25F7"), RotateCcw = () => React.createElement(Icon, null, "\u21BB"), CheckCircle2 = () => React.createElement(Icon, null, "\u2713"), Loader2 = () => React.createElement(Icon, null, "\u27F3"), ChevronRight = () => React.createElement(Icon, null, "\u203A"), X = () => React.createElement(Icon, null, "\u00D7"), Plus = () => React.createElement(Icon, null, "+"), Award = () => React.createElement(Icon, null, "\uD83C\uDFC5"), Zap = () => React.createElement(Icon, null, "\u26A1"), Home = () => React.createElement(Icon, null, "\u2302"), Target = () => React.createElement(Icon, null, "\uD83C\uDFAF"), Flame = () => React.createElement(Icon, null, "\uD83D\uDD25"), FileText = () => React.createElement(Icon, null, "\uD83D\uDCC4"), ImageIcon = () => React.createElement(Icon, null, "\uD83D\uDDBC\uFE0F");
 // ============================================================================
@@ -589,7 +589,7 @@ function computeRecords(matches) {
 // STORAGE
 // ============================================================================
 const STORAGE_KEY = "cricket-league-data-v2";
-const EMPTY_DATA = { players: [], pitches: [], teams: [], matches: [], tournaments: [] };
+const EMPTY_DATA = { players: [], pitches: [], teams: [], matches: [], tournaments: [], odiMatches: [], odiTournaments: [] };
 async function loadData() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1306,7 +1306,7 @@ function makeScorecardPDF(pages) {
 }
 function cricketOversFromBalls(balls){const n=Math.max(0,Number(balls)||0);return `${Math.floor(n/6)}.${n%6}`;}
 function cricketRR(runs,balls){const n=Number(balls)||0;return n?(Number(runs||0)/(n/6)).toFixed(2):"0.00";}
-function exportScorecardPDF(result, teamAName, teamBName, pitchName, pitchCategory, resimulated, venueName, teamAColor="#1D6B47", teamBColor="#B34A3C") {
+function exportScorecardPDF(result, teamAName, teamBName, pitchName, pitchCategory, resimulated, venueName, teamAColor="#1D6B47", teamBColor="#B34A3C", formatLabel="T20") {
     const pages=[];
     const navy=[0.08,0.13,0.22], text=[0.19,0.25,0.35], muted=[0.36,0.43,0.54], line=[0.86,0.88,0.91], green=[0.00,0.48,0.34], greenBg=[0.91,0.98,0.95], gold=[0.88,0.60,0.00], red=[0.65,0.08,0.07], orange=[0.82,0.30,0.03], white=[1,1,1], pale=[0.96,0.97,0.98];
     const teamAHeader=hexToPdfColor(teamAColor, gold);
@@ -1322,7 +1322,7 @@ function exportScorecardPDF(result, teamAName, teamBName, pitchName, pitchCatego
     const extrasText=x=>{const e=x.extrasBreakdown||{};const total=Number(x.extras??((e.wd||0)+(e.nb||0)+(e.lb||0)+(e.b||0)));return`${total} (wd ${e.wd||0}, nb ${e.nb||0}, lb ${e.lb||0}, b ${e.b||0})`;};
     const header=(cmds)=>{
         pdfRect(cmds,40,708,260,116,teamAHeader);pdfRect(cmds,300,708,255,116,teamBHeader);
-        pdfRect(cmds,55,795,128,19,navy);pdfText(cmds,63,801,"T20 CRICKET LEAGUE · MATCH",7.5,true,white);
+        pdfRect(cmds,55,795,128,19,navy);pdfText(cmds,63,801,`${formatLabel} CRICKET LEAGUE · MATCH`,7.5,true,white);
         pdfText(cmds,55,762,`${teamAName} vs ${teamBName}`,17,true,white);
         pdfLine(cmds,55,752,540,752,[1,1,1],0.5);
         pdfText(cmds,55,734,"VENUE",6.5,true,teamAText);pdfText(cmds,55,719,String(venueName||"Not specified").slice(0,38),7.5,false,teamAText);
@@ -1410,6 +1410,375 @@ function Scorecard({ innings, title }) {
             React.createElement("div", { style: { fontWeight: 700, color: C.accent, marginBottom: 6, fontSize: 12.5 } }, "Fall of Wickets"),
             React.createElement("div", { style: { fontSize: 10.5, color: C.textDim } }, fowRows)));
 }
+// ============================================================================
+// INDEPENDENT ODI ENGINE — derived only from the uploaded ODI reference PDFs.
+// This block is intentionally isolated from all existing T20 engine functions.
+// ============================================================================
+const ODI_PITCH_MAP = {
+  'Standard Deck': 'Neutral',
+  'Flat Belter': 'Flat',
+  'Green Seamer': 'Pace',
+  'Dry & Dusty Turner': 'Spin',
+  'Hard & Bouncy': 'Pace'
+};
+const ODI_PITCH_NAMES = Object.keys(ODI_PITCH_MAP);
+function odiPitchCategory(name){ return ODI_PITCH_MAP[name] || name; }
+const ODI_BAT_ROWS = [
+  {name:'GOAT',sr:110,avg:50,o:[2.3,41.7,40,9,7]},
+  {name:'ELITE DESTRUCTIVE',sr:110,avg:40,o:[2.9,42.1,39,9,7]},
+  {name:'DESTRUCTIVE',sr:110,avg:30,o:[3.8,43.2,37,9,7]},
+  {name:'SLOGGER',sr:110,avg:-Infinity,o:[5.5,44.5,33,9,8]},
+  {name:'ELITE ATTACKER',sr:100,avg:50,o:[2,45,41,8,4]},
+  {name:'COMPLETE BATSMAN',sr:100,avg:40,o:[2.5,44.5,41,8,4]},
+  {name:'FINISHER',sr:100,avg:30,o:[3.3,45.7,39,7,5]},
+  {name:'HIT OR MISS',sr:100,avg:-Infinity,o:[4.8,47.2,36,7,5]},
+  {name:'COMPLETE BATTER',sr:90,avg:50,o:[1.8,44.2,45,7,2]},
+  {name:'GOOD ATTACKER',sr:90,avg:40,o:[2.2,44.8,44,7,2]},
+  {name:'SOLID ACCUMULATOR',sr:90,avg:30,o:[3,45,43,6,3]},
+  {name:'RISKY ACCUMULATOR',sr:90,avg:-Infinity,o:[4.2,45.8,41,6,3]},
+  {name:'GOAT ANCHOR',sr:80,avg:50,o:[1.6,45.4,46,6,1]},
+  {name:'GOOD ANCHOR',sr:80,avg:40,o:[2,46,45,6,1]},
+  {name:'DECENT ANCHOR',sr:80,avg:30,o:[2.7,47.3,43,5,2]},
+  {name:'GRAFTER',sr:80,avg:-Infinity,o:[3.8,46.2,44,5,1]},
+  {name:'CLASSICAL ANCHOR',sr:70,avg:45,o:[1.7,49.3,44,4,1]},
+  {name:'ANCHOR',sr:70,avg:35,o:[2.1,49.9,43,4,1]},
+  {name:'MID ANCHOR',sr:70,avg:-Infinity,o:[2.9,50.1,42,4,1]},
+];
+const ODI_BOWL_ECON = [
+ {min:-Infinity,max:4.5,labels:['GOAT','ELITE STRANGLER','MASTER CONTROLLER','PURE DRYER'],avg:[18,22,27,Infinity],dot:[53.8,54.6,55.2,55.8],rotate:37,four:4,six:1,wicket:[4.2,3.4,2.8,2.2]},
+ {min:4.5,max:5.25,labels:['ELITE SPEARHEAD','COMPLETE BOWLER','RELIABLE BANK','DEFENSIVE ANCHOR'],avg:[21,26,32,Infinity],dot:[48.8,49.6,50.2,50.8],rotate:40,four:5,six:2,wicket:[4.2,3.4,2.8,2.2]},
+ {min:5.25,max:6,labels:['LETHAL ENFORCER','GOOD STRIKER','STANDARD WORKHORSE','CONTAINMENT BOWLER'],avg:[24,30,36,Infinity],dot:[47.8,48.6,49.2,49.8],rotate:38,four:7,six:3,wicket:[4.2,3.4,2.8,2.2]},
+ {min:6,max:6.75,labels:['HIGH-RISK STRIKER','EXPENSIVE WICKET-TAKER','HIT-ME BOWLER','LIABILITY'],avg:[28,34,42,Infinity],dot:[42.8,43.6,44.2,44.8],rotate:41,four:8,six:4,wicket:[4.2,3.4,2.8,2.2]},
+ {min:6.75,max:Infinity,labels:['CHAOS AGENT','RUN MACHINE'],avg:[32,Infinity],dot:[40.8,42.5],rotate:40,four:10,six:5,wicket:[4.2,2.5]}
+];
+const ODI_PHASES = [
+ {from:1,to:10,v:[0.5,2.5,-5,2,0]},
+ {from:11,to:40,v:[0,-1.5,3,-1,-0.5]},
+ {from:41,to:50,v:[1,-2.5,-2,1,2.5]}
+];
+const ODI_NEW_BATSMAN = [1,2,-1.5,-0.5,-1];
+function odiVec(a){return {wicket:a[0],dot:a[1],rotate:a[2],four:a[3],six:a[4]};}
+function odiClassifyBatter(avg,sr){
+  if(!Number.isFinite(avg)||!Number.isFinite(sr)||avg<0||sr<0) throw new Error('ODI batting Average and Strike Rate must be valid non-negative numbers.');
+  if(sr<70){const floor=ODI_BAT_ROWS[18];return {name:floor.name,prob:odiVec(floor.o),tier:70,floor:true};}
+  const tier = sr>=110?110:sr>=100?100:sr>=90?90:sr>=80?80:70;
+  const rows = ODI_BAT_ROWS.filter(r=>r.sr===tier);
+  let row;
+  if(tier===70){ row=avg>=45?rows[0]:avg>=35?rows[1]:rows[2]; }
+  else row=rows.find((r,i)=>avg>=r.avg) || rows[rows.length-1];
+  return {name:row.name,prob:odiVec(row.o),tier};
+}
+function odiClassifyBowler(econ,sr,avg){
+  if(![econ,sr,avg].every(Number.isFinite)||econ<0||sr<0||avg<0) throw new Error('ODI bowling Economy, Strike Rate and Average must be valid non-negative numbers.');
+  const ei=econ<4.5?0:econ<5.25?1:econ<6?2:econ<6.75?3:4, row=ODI_BOWL_ECON[ei];
+  if(ei===4){const chaos=sr<28&&avg<32;const i=chaos?0:1;return {name:row.labels[i],prob:odiVec([row.wicket[i],row.dot[i],row.rotate,row.four,row.six]),econTier:ei,srBand:i,avgBand:i};}
+  const srBand=sr<26?0:sr<32?1:sr<40?2:3;
+  const avgBand=avg<row.avg[0]?0:avg<row.avg[1]?1:avg<row.avg[2]?2:3;
+  const band=Math.max(srBand,avgBand); // worse (lower wicket chance) of the two independent indicators
+  return {name:row.labels[band],prob:odiVec([row.wicket[band],row.dot[band],row.rotate,row.four,row.six]),econTier:ei,srBand,avgBand,assignedBand:band};
+}
+function odiBowlingStyle(p){const s=String(p?.bowlingType||'').toLowerCase();return /spin/.test(s)||p?.isSpin?'spin':'pace';}
+function odiAdjustedPlayer(p,pitch){
+  const baseAvg=Number(p.avg),baseSR=Number(p.sr);
+  if(!Number.isFinite(baseAvg)||!Number.isFinite(baseSR)) throw new Error(`${p.name}: ODI batting Average and Strike Rate are required for every player in the XI.`);
+  const category=odiPitchCategory(pitch); const high=baseAvg>=35, lowHigh=baseAvg<35&&baseSR>=90, flat=category==='Flat', neutral=category==='Neutral', sporting=category==='Sporting';
+  let am=1,sm=1;
+  if(neutral){am=1;sm=1;}
+  else if(flat){am=high||(!lowHigh)?1.05:1.10;sm=high||(!lowHigh)?1.05:1.15;}
+  else {am=lowHigh?0.90:0.95;sm=lowHigh?0.85:0.95;}
+  const adj={avg:Number((baseAvg*am).toFixed(2)),sr:Number((baseSR*sm).toFixed(2)),avgMod:am,srMod:sm};
+  const batting=odiClassifyBatter(adj.avg,adj.sr);
+  let bowling=null;
+  if(p.isBowler){
+    const econ=Number(p.econ),bowlSR=Number(p.bowlSR),baseBowlAvg=Number(p.bowlAvg);
+    if(![econ,bowlSR,baseBowlAvg].every(Number.isFinite)||econ<0||bowlSR<0||baseBowlAvg<0||!p.bowlingType) throw new Error(`${p.name}: ODI bowling Average, Strike Rate, Economy and bowling type are required.`);
+    const style=odiBowlingStyle(p);let factor=1;
+    if(category==='Pace'&&style==='pace')factor=.90;
+    else if(category==='Pace'&&style==='spin')factor=1.10;
+    else if(category==='Spin'&&style==='spin')factor=.90;
+    else if(category==='Spin'&&style==='pace')factor=1.10;
+    const e=Number((econ*factor).toFixed(2)),s=Number((bowlSR*factor).toFixed(2)),a=Number((e/6*s).toFixed(2));
+    bowling={econ:e,sr:s,avg:a,factor,style,tier:odiClassifyBowler(e,s,a)};
+  }
+  return {...p,odiBase:{avg:baseAvg,sr:baseSR},odiAdjusted:adj,odiBatting:batting,odiBowling:bowling};
+}
+function odiNormalize(v){const vals=['wicket','dot','rotate','four','six'].map(k=>Math.max(0,v[k]));const sum=vals.reduce((a,b)=>a+b,0);if(!(sum>0))throw new Error('ODI probability distribution is invalid.');return odiVec(vals.map(x=>x*100/sum));}
+function odiBlend(bat,bowl,over,isNew){const keys=['wicket','dot','rotate','four','six'];const phase=ODI_PHASES.find(p=>over>=p.from&&over<=p.to).v;const v={};keys.forEach((k,i)=>v[k]=(bat[k]+bowl[k])/2+phase[i]+(isNew?ODI_NEW_BATSMAN[i]:0));return odiNormalize(v);}
+function odiRng(seed){let a=(Number(seed)>>>0)||1;return ()=>{a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};}
+function odiResolve(v,rng){const x=rng()*100;let c=v.wicket;if(x<c)return 'W';c+=v.dot;if(x<c)return '0';c+=v.rotate;if(x<c)return 'R';c+=v.four;if(x<c)return '4';return '6';}
+function odiDefaultRotation(bowlers){if(bowlers.length<5)throw new Error('ODI requires at least five bowling options.');const chosen=bowlers.slice(0,5);const r={};for(let o=1;o<=50;o++)r[o]=chosen[(o-1)%5].id;return r;}
+function odiValidateRotation(rotation,bowlers){const ids=new Set(bowlers.map(b=>b.id)),counts={};let prev=null;for(let o=1;o<=50;o++){const id=rotation[o];if(!id||!ids.has(id))throw new Error(`ODI bowling rotation: over ${o} has no valid bowler.`);if(id===prev)throw new Error(`ODI bowling rotation: ${bowlers.find(b=>b.id===id)?.name||id} cannot bowl consecutive overs (over ${o}).`);counts[id]=(counts[id]||0)+1;if(counts[id]>10)throw new Error(`ODI bowling rotation: ${bowlers.find(b=>b.id===id)?.name||id} exceeds 10 overs.`);prev=id;}return true;}
+function odiSimulateInnings(battingXI,bowlingXI,rotation,pitch,seed,target,newBatterModifier){
+  const rng=odiRng(seed),batters=battingXI.map(p=>({...p,odiRuns:0,odiBalls:0,odi4:0,odi6:0,odiOut:false,odiHowOut:'not out'}));
+  const bowlers=bowlingXI.map(p=>({...p,odiBalls:0,odiRuns:0,odiWkts:0,odiMaidens:0}));const bmap=Object.fromEntries(bowlers.map(b=>[b.id,b]));
+  let striker=0,non=1,next=2,runs=0,wkts=0,legal=0,overRuns=0,overWickets=0,partnership=0,partnershipBalls=0;const fow=[],partnerships=[],deliveries=[],battingOrderIds=batters.map(p=>p.id);
+  const swap=()=>{const t=striker;striker=non;non=t;};
+  while(legal<300&&wkts<10&&(target==null||runs<target)){
+    const over=Math.floor(legal/6)+1,ball=legal%6+1,bowler=bmap[rotation[over]],batter=batters[striker];
+    if(!bowler||!batter)throw new Error('ODI innings state is invalid: missing batter or scheduled bowler.');
+    const probs=odiBlend(batter.odiBatting.prob,bowler.odiBowling.tier.prob,over,newBatterModifier&&batter.odiBalls<10);
+    const outcome=odiResolve(probs,rng);let scored=0,isWicket=false;
+    batter.odiBalls++;bowler.odiBalls++;legal++;
+    if(outcome==='W'){isWicket=true;wkts++;bowler.odiWkts++;batter.odiOut=true;batter.odiHowOut=`b ${bowler.name}`;fow.push({wicket:wkts,runs:runs,score:`${runs}/${wkts}`,player:batter.name,batter:batter.name,over:`${Math.floor(legal/6)}.${legal%6}`});partnerships.push({runs:partnership,balls:partnershipBalls,wicket:wkts});partnership=0;partnershipBalls=0;}
+    else if(outcome==='0'){}
+    else if(outcome==='R'){const q=rng();scored=q<.78?1:q<.97?2:3;}
+    else if(outcome==='4'){scored=4;batter.odi4++;}
+    else if(outcome==='6'){scored=6;batter.odi6++;}
+    runs+=scored;overRuns+=scored;bowler.odiRuns+=scored;batter.odiRuns+=scored;partnership+=scored;partnershipBalls++;
+    deliveries.push({over,ball,bowlerId:bowler.id,bowler:bowler.name,batterId:batter.id,batter:batter.name,battingPosition:striker+1,outcome,runs:scored,isWicket,probabilities:probs});
+    if(outcome==='R'&&(scored===1||scored===3))swap();
+    if(isWicket&&wkts<10){if(next>=batters.length)throw new Error('ODI batting order exhausted before 10 wickets.');striker=next++;}
+    if(isWicket)overWickets++;
+    if(legal%6===0){if(overRuns===0&&overWickets===0)bowler.odiMaidens++;overRuns=0;overWickets=0;swap();}
+  }
+  if(partnershipBalls>0||partnership>0)partnerships.push({runs:partnership,balls:partnershipBalls,wicket:wkts+1});
+  const balls=legal,overs=`${Math.floor(balls/6)}.${balls%6}`;
+  const battingCard=batters.map((b,i)=>({id:b.id,name:b.name,runs:b.odiRuns,balls:b.odiBalls,fours:b.odi4,sixes:b.odi6,sr:b.odiBalls?(b.odiRuns/b.odiBalls*100).toFixed(2):'0.00',out:b.odiOut,howOut:b.odiHowOut,didNotBat:i>=next&&b.odiBalls===0}));
+  const bowlingCard=bowlers.map(b=>{const bowledOvers=[...new Set(deliveries.filter(d=>d.bowlerId===b.id).map(d=>d.over))];return {id:b.id,name:b.name,balls:b.odiBalls,overs:`${Math.floor(b.odiBalls/6)}.${b.odiBalls%6}`,overNumbers:bowledOvers,maidens:b.odiMaidens,runs:b.odiRuns,wkts:b.odiWkts,econ:b.odiBalls?(b.odiRuns/(b.odiBalls/6)).toFixed(2):'0.00'};});
+  return {totalRuns:runs,totalWkts:wkts,balls,overs,allOut:wkts===10,battingCard,bowlingCard,fallOfWickets:fow,partnerships,deliveries,battingOrderIds,extras:0};
+}
+function odiAuditInnings(innings,rotation){
+  const deliveries=innings.deliveries||[], order=innings.battingOrderIds||[];
+  if(order.length!==11)return {passed:false,reason:'Batting-order audit has no complete locked XI.'};
+  if((innings.battingCard||[]).length!==11||innings.battingCard.some((b,i)=>b.id!==order[i]))return {passed:false,reason:'Batting card does not preserve the submitted XI order.'};
+  if(deliveries.length!==innings.balls)return {passed:false,reason:'Delivery history length does not match legal balls faced.'};
+  let striker=0,non=1,next=2,expectedLegal=0,previousBowler=null;
+  const actualOverBowler={},bowlerBalls={},bowlerWickets={},bowlerRuns={},batterBalls={},batterRuns={},batterFours={},batterSixes={},batterWickets={};
+  for(const d of deliveries){
+    const expectedOver=Math.floor(expectedLegal/6)+1, expectedBall=expectedLegal%6+1;
+    if(d.over!==expectedOver||d.ball!==expectedBall)return {passed:false,reason:`Delivery sequence is broken at over ${expectedOver}, ball ${expectedBall}.`};
+    const expectedBatter=order[striker];
+    if(d.batterId!==expectedBatter||d.battingPosition!==striker+1)return {passed:false,reason:`Batting order/strike mismatch at over ${d.over}.${d.ball}: expected position ${striker+1} (${expectedBatter}), found ${d.batterId}.`};
+    batterBalls[d.batterId]=(batterBalls[d.batterId]||0)+1;batterRuns[d.batterId]=(batterRuns[d.batterId]||0)+d.runs;if(d.outcome==='4')batterFours[d.batterId]=(batterFours[d.batterId]||0)+1;if(d.outcome==='6')batterSixes[d.batterId]=(batterSixes[d.batterId]||0)+1;
+    if(d.bowlerId!==rotation[d.over])return {passed:false,reason:`Over ${d.over} was not bowled by its scheduled player.`};
+    if(actualOverBowler[d.over]&&actualOverBowler[d.over]!==d.bowlerId)return {passed:false,reason:`Over ${d.over} contains more than one bowler.`};
+    actualOverBowler[d.over]=d.bowlerId;bowlerBalls[d.bowlerId]=(bowlerBalls[d.bowlerId]||0)+1;bowlerRuns[d.bowlerId]=(bowlerRuns[d.bowlerId]||0)+d.runs;
+    if(d.isWicket){bowlerWickets[d.bowlerId]=(bowlerWickets[d.bowlerId]||0)+1;batterWickets[d.batterId]=(batterWickets[d.batterId]||0)+1;if(next>=order.length&&innings.totalWkts<10)return {passed:false,reason:'Batting order exhausted before the innings ended.'};if(innings.totalWkts>0&&next<order.length){striker=next++;}}
+    else if(d.outcome==='R'&&(d.runs===1||d.runs===3)){const t=striker;striker=non;non=t;}
+    expectedLegal++;
+    if(expectedLegal%6===0){const t=striker;striker=non;non=t;}
+  }
+  let last=null;const overNums=Object.keys(actualOverBowler).map(Number).sort((a,b)=>a-b);
+  for(const over of overNums){const id=actualOverBowler[over];if(id===last)return {passed:false,reason:`Bowler ${id} bowled consecutive overs.`};last=id;}
+  for(const [id,balls] of Object.entries(bowlerBalls))if(balls>60)return {passed:false,reason:`Bowler ${id} exceeded 10 overs.`};
+  const batterTotal=innings.battingCard.reduce((n,b)=>n+(Number(b.balls)||0),0);if(innings.balls!==batterTotal)return {passed:false,reason:'Batter ball totals do not reconcile with delivery history.'};
+  for(const b of innings.battingCard){if((b.balls||0)!==(batterBalls[b.id]||0)||(b.runs||0)!==(batterRuns[b.id]||0)||(b.fours||0)!==(batterFours[b.id]||0)||(b.sixes||0)!==(batterSixes[b.id]||0)||Number(!!b.out)!==(batterWickets[b.id]||0))return {passed:false,reason:`Batting figures for ${b.name} do not reconcile with delivery history.`};}
+  for(const b of innings.bowlingCard){if((b.balls||0)!==(bowlerBalls[b.id]||0)||(b.runs||0)!==(bowlerRuns[b.id]||0)||(b.wkts||0)!==(bowlerWickets[b.id]||0))return {passed:false,reason:`Bowling figures for ${b.name} do not reconcile with delivery history.`};}
+  const bowlerTotal=innings.bowlingCard.reduce((n,b)=>n+(Number(b.balls)||0),0);
+  if(innings.balls!==bowlerTotal)return {passed:false,reason:'Bowler ball totals do not reconcile.'};
+  if(innings.totalWkts!==innings.bowlingCard.reduce((n,b)=>n+(Number(b.wkts)||0),0)||innings.totalWkts!==deliveries.filter(d=>d.isWicket).length)return {passed:false,reason:'Wicket totals do not reconcile with delivery history.'};
+  if(innings.totalRuns!==innings.battingCard.reduce((n,b)=>n+(Number(b.runs)||0),0)||innings.totalRuns!==innings.bowlingCard.reduce((n,b)=>n+(Number(b.runs)||0),0))return {passed:false,reason:'Scorecard runs do not reconcile.'};
+  const expectedOvers=Math.ceil(innings.balls/6);
+  if(overNums.length!==expectedOvers)return {passed:false,reason:'Number of overs bowled does not match the delivery history.'};
+  return {passed:true,reason:'AUDIT PASSED: Batting positions and rotation locks adhered to with 0% deviation.'};
+}
+function odiPlayMatch(teamA,teamB,pitch,rotationA,rotationB,playerLookup,tossDecision,seed,newBatterModifier){
+  const xiA=teamA.xiOrder.map(id=>playerLookup[id]),xiB=teamB.xiOrder.map(id=>playerLookup[id]);
+  if(xiA.length!==11||xiB.length!==11||xiA.some(x=>!x)||xiB.some(x=>!x))throw new Error('Both ODI teams must have 11 valid players.');
+  if(new Set(teamA.xiOrder).size!==11||new Set(teamB.xiOrder).size!==11)throw new Error('Duplicate player IDs are not allowed in an ODI Playing XI.');
+  const prep=(xi)=>xi.map(p=>odiAdjustedPlayer(p,pitch));const a=prep(xiA),b=prep(xiB),bowlA=a.filter(p=>p.isBowler),bowlB=b.filter(p=>p.isBowler);
+  if(bowlA.length<5||bowlB.length<5)throw new Error('Each ODI XI needs at least five players with bowling statistics and a bowling type.');
+  odiValidateRotation(rotationA,bowlA);odiValidateRotation(rotationB,bowlB);
+  const tossRng=odiRng((Number(seed)^0x51F15EED)>>>0);const tossWinner=tossRng()<0.5?teamA:teamB;const first=tossDecision==='bowl'?(tossWinner.id===teamA.id?teamB:teamA):tossWinner,second=first.id===teamA.id?teamB:teamA;
+  const firstXI=first.id===teamA.id?a:b,secondXI=second.id===teamA.id?a:b;
+  const firstBowl=first.id===teamA.id?bowlB:bowlA,secondBowl=second.id===teamA.id?bowlA:bowlB;
+  const firstRot=first.id===teamA.id?rotationB:rotationA,secondRot=second.id===teamA.id?rotationA:rotationB;
+  const inn1=odiSimulateInnings(firstXI,firstBowl,firstRot,pitch,Number(seed),null,newBatterModifier);
+  const inn2=odiSimulateInnings(secondXI,secondBowl,secondRot,pitch,(Number(seed)+1)>>>0,inn1.totalRuns+1,newBatterModifier);
+  const audit1=odiAuditInnings(inn1,firstRot),audit2=odiAuditInnings(inn2,secondRot);
+  if(!audit1.passed||!audit2.passed)throw new Error(`ODI audit failed: ${audit1.reason} ${audit2.reason}`);
+  let winnerId=null,margin='Match tied';if(inn2.totalRuns>inn1.totalRuns){winnerId=second.id;const wickets=10-inn2.totalWkts;margin=`${wickets} wicket${wickets===1?'':'s'} (${300-inn2.balls} balls remaining)`;}else if(inn2.totalRuns<inn1.totalRuns){winnerId=first.id;margin=`${inn1.totalRuns-inn2.totalRuns} runs`;}
+  const impact=new Map(),playerPerf=new Map();const perf=(id,name)=>{if(!playerPerf.has(id))playerPerf.set(id,{id,name,batRuns:0,batBalls:0,bowlRuns:0,bowlBalls:0,wickets:0,maidens:0});return playerPerf.get(id);};
+  [inn1,inn2].forEach(inn=>{inn.battingCard.forEach(x=>{const q=perf(x.id,x.name);q.batRuns+=x.runs;q.batBalls+=x.balls;impact.set(x.id,(impact.get(x.id)||0)+x.runs);});inn.bowlingCard.forEach(x=>{const q=perf(x.id,x.name);q.bowlRuns+=x.runs;q.bowlBalls+=x.balls;q.wickets+=x.wkts;q.maidens+=x.maidens;impact.set(x.id,(impact.get(x.id)||0)+25*x.wkts+5*x.maidens);});});
+  let pom=null;if(winnerId){const winnerXI=winnerId===teamA.id?a:b;pom=winnerXI.map(p=>{const q=perf(p.id,p.name);return {id:p.id,name:p.name,impact:impact.get(p.id)||0,batSR:q.batBalls?q.batRuns/q.batBalls*100:0,econ:q.bowlBalls?q.bowlRuns/(q.bowlBalls/6):Infinity};}).sort((x,y)=>y.impact-x.impact||y.batSR-x.batSR||x.econ-y.econ||x.name.localeCompare(y.name))[0]||null;}
+  const buildVerification=(xi)=>xi.flatMap(p=>{
+    const baseBat=odiClassifyBatter(p.odiBase.avg,p.odiBase.sr);
+    const batMod=`Avg ${((p.odiAdjusted.avgMod-1)*100)>=0?'+':''}${((p.odiAdjusted.avgMod-1)*100).toFixed(0)}% · SR ${((p.odiAdjusted.srMod-1)*100)>=0?'+':''}${((p.odiAdjusted.srMod-1)*100).toFixed(0)}%`;
+    const rows=[{player:p.name,role:'Batting',baseStats:`SR ${p.odiBase.sr} / Avg ${p.odiBase.avg}`,pitchModifier:batMod,adjustedStats:`SR ${p.odiAdjusted.sr} / Avg ${p.odiAdjusted.avg}`,previousTier:baseBat.name,newTier:p.odiBatting.name}];
+    if(p.isBowler){const baseBowl=odiClassifyBowler(Number(p.econ),Number(p.bowlSR),Number(p.bowlAvg));rows.push({player:p.name,role:'Bowling',baseStats:`Econ ${p.econ} / SR ${p.bowlSR} / Avg ${p.bowlAvg}`,pitchModifier:p.odiBowling.factor===1?'No change':`Econ & SR × ${p.odiBowling.factor.toFixed(2)}`,adjustedStats:`Econ ${p.odiBowling.econ} / SR ${p.odiBowling.sr} / Avg ${p.odiBowling.avg}`,previousTier:baseBowl.name,newTier:p.odiBowling.tier.name});}
+    return rows;
+  });
+  const verification={teamA:buildVerification(a),teamB:buildVerification(b)};
+  return {format:'ODI',seed:Number(seed),pitch,pitchCategory:odiPitchCategory(pitch),toss:{winnerId:tossWinner.id,winnerName:tossWinner.name,decision:tossDecision,summary:`${tossWinner.name} won the toss and elected to ${tossDecision}.`},batFirstId:first.id,inn1,inn2,inn1TeamId:first.id,inn2TeamId:second.id,winnerId,margin,playerOfMatch:pom,verification,rotationAudit:`${audit1.reason} ${audit2.reason}`,teamAId:teamA.id,teamBId:teamB.id};
+}
+function odiNrrOvers(inn){if(!inn)return 0;if(inn.totalWkts>=10)return 50;return (inn.balls||0)/6;}
+function odiComputeStandings(tournament,matches,teams){const leagueIds=new Set((tournament.fixtures||[]).map(f=>f.id));const played=matches.filter(m=>m.odiTournamentId===tournament.id&&leagueIds.has(m.odiFixtureId));const latest=new Map();played.forEach(m=>{const old=latest.get(m.odiFixtureId);if(!old||m.date>old.date)latest.set(m.odiFixtureId,m);});const rows=(tournament.teamIds||[]).map(id=>({teamId:id,team:teams.find(t=>t.id===id)?.name||'Unknown',p:0,w:0,l:0,t:0,pts:0,rf:0,of:0,ra:0,oa:0,nrr:0}));const by=Object.fromEntries(rows.map(r=>[r.teamId,r]));latest.forEach(m=>{const a=by[m.teamAId],b=by[m.teamBId];if(!a||!b)return;const inn=[m.inn1,m.inn2],ids=[m.inn1TeamId,m.inn2TeamId];inn.forEach((x,i)=>{const batting=by[ids[i]],fielding=by[ids[1-i]];if(!batting||!fielding)return;batting.rf+=x.totalRuns;batting.of+=odiNrrOvers(x);fielding.ra+=x.totalRuns;fielding.oa+=(x.balls||0)/6;});a.p++;b.p++;if(m.winnerId===a.teamId){a.w++;a.pts+=2;b.l++;}else if(m.winnerId===b.teamId){b.w++;b.pts+=2;a.l++;}else{a.t++;b.t++;a.pts++;b.pts++;}});rows.forEach(r=>r.nrr=(r.of&&r.oa)?r.rf/r.of-r.ra/r.oa:0);return rows.sort((a,b)=>b.pts-a.pts||b.w-a.w||b.nrr-a.nrr);}
+function odiComputePlayerRecords(matches,tournamentId=null){
+  const selected=(matches||[]).filter(m=>!tournamentId||m.odiTournamentId===tournamentId);const latest=new Map();selected.forEach(m=>{const k=m.odiFixtureId||m.id,old=latest.get(k);if(!old||new Date(m.date)>new Date(old.date))latest.set(k,m);});
+  const map=new Map();const ensure=(p)=>{if(!map.has(p.id))map.set(p.id,{id:p.id,name:p.name,matches:new Set(),batInns:0,runs:0,balls:0,outs:0,highest:0,fours:0,sixes:0,wickets:0,bowlBalls:0,conceded:0,maidens:0});return map.get(p.id);};
+  [...latest.values()].forEach(m=>{[m.inn1,m.inn2].forEach(inn=>{if(!inn)return;(inn.battingCard||[]).forEach(b=>{const r=ensure(b);r.matches.add(m.id);if(b.balls>0||b.out){r.batInns++;r.runs+=Number(b.runs)||0;r.balls+=Number(b.balls)||0;r.outs+=b.out?1:0;r.highest=Math.max(r.highest,Number(b.runs)||0);r.fours+=Number(b.fours)||0;r.sixes+=Number(b.sixes)||0;}});(inn.bowlingCard||[]).forEach(b=>{const r=ensure(b);r.matches.add(m.id);r.wickets+=Number(b.wkts)||0;r.bowlBalls+=Number(b.balls)||0;r.conceded+=Number(b.runs)||0;r.maidens+=Number(b.maidens)||0;});});});
+  return [...map.values()].map(r=>({...r,matches:r.matches.size,average:r.outs?r.runs/r.outs:null,sr:r.balls?r.runs/r.balls*100:0,econ:r.bowlBalls?r.conceded/(r.bowlBalls/6):0,bowlSR:r.wickets?r.bowlBalls/r.wickets:null}));
+}
+function exportODIScorecardPDF(match,teamA,teamB){
+  const toVerification=(rows)=>{const out=[];for(const r of rows||[]){if(r.role==='Batting'){const m=String(r.pitchModifier||'').match(/Avg ([+-]?\d+)% · SR ([+-]?\d+)%/);const vals=String(r.baseStats).match(/SR ([\d.]+) \/ Avg ([\d.]+)/);const adj=String(r.adjustedStats).match(/SR ([\d.]+) \/ Avg ([\d.]+)/);out.push({name:r.player,batBase:{avg:Number(vals?.[2]||0),sr:Number(vals?.[1]||0)},batTier:r.newTier,batAdjusted:{avg:Number(adj?.[2]||0),sr:Number(adj?.[1]||0)}});}else{const vals=String(r.adjustedStats).match(/Econ ([\d.]+) \/ SR ([\d.]+) \/ Avg ([\d.]+)/);out.push({name:r.player,bowl:{econ:Number(vals?.[1]||0),bowlSR:Number(vals?.[2]||0),bowlAvg:Number(vals?.[3]||0),class:{archetype:r.newTier}}});}}return out;};
+  const adaptInn=(inn,teamName)=>({...inn,teamName,deliveries:(inn.deliveries||[]).map(d=>({...d,batter:d.batter,over:d.over,ball:d.ball})),bowlingCard:(inn.bowlingCard||[]).map(b=>({...b,overNumbers:b.overNumbers||[],overs:undefined}))});
+  const winnerName=match.winnerId?(match.winnerId===match.teamAId?teamA:teamB):null;
+  const adapted={...match,margin:winnerName?`${winnerName} won by ${match.margin}`:'Match tied',inn1:adaptInn(match.inn1,match.inn1TeamName||teamA),inn2:adaptInn(match.inn2,match.inn2TeamName||teamB),verification:{teamA:toVerification(match.verification?.teamA),teamB:toVerification(match.verification?.teamB)}};
+  exportScorecardPDF(adapted,teamA,teamB,match.pitch,match.pitchCategory,false,match.venueName||'Venue not specified','#1D6B47','#B34A3C','ODI');
+}
+function odiLatestFixtureMatch(matches,fixtureId){return (matches||[]).filter(m=>m.odiFixtureId===fixtureId).sort((a,b)=>new Date(b.date)-new Date(a.date))[0]||null;}
+function odiAdvanceTournament(tournament,matches,teams){
+  const clone={...tournament,fixtures:[...(tournament.fixtures||[])],playoffFixtures:[...(tournament.playoffFixtures||[])]};
+  const add=(round,a,b)=>({id:nid('odifx'),teamAId:a,teamBId:b,homeTeamId:a,awayTeamId:b,round,matchNo:clone.playoffFixtures.length+1});
+  if(['double-round-robin','round-robin-playoffs'].includes(clone.format)){
+    const leagueDone=clone.fixtures.length>0&&clone.fixtures.every(f=>odiLatestFixtureMatch(matches,f.id));if(!leagueDone)return clone;
+    const n=clone.teamIds.length,q=clone.playoffFixtures.find(f=>f.round==='Qualifier'),el=clone.playoffFixtures.find(f=>f.round==='Eliminator'),q1=clone.playoffFixtures.find(f=>f.round==='Qualifier 1'),q2=clone.playoffFixtures.find(f=>f.round==='Qualifier 2'),fin=clone.playoffFixtures.find(f=>f.round==='Final');
+    const table=odiComputeStandings(clone,matches,teams);
+    if(n<=8){
+      if(!q){if(table.length<3)return clone;clone.playoffFixtures.push(add('Qualifier',table[1].teamId,table[2].teamId));return clone;}
+      if(q&&!fin){const mq=odiLatestFixtureMatch(matches,q.id);if(!mq?.winnerId)return clone;clone.playoffFixtures.push(add('Final',table[0].teamId,mq.winnerId));return clone;}
+      return clone;
+    }
+    if(!q1&&!el){if(table.length<4)return clone;clone.playoffFixtures.push(add('Qualifier 1',table[0].teamId,table[1].teamId),add('Eliminator',table[2].teamId,table[3].teamId));return clone;}
+    if(q1&&el&&!q2){const mq=odiLatestFixtureMatch(matches,q1.id),me=odiLatestFixtureMatch(matches,el.id);if(!mq?.winnerId||!me?.winnerId)return clone;const loser=mq.winnerId===q1.teamAId?q1.teamBId:q1.teamAId;clone.playoffFixtures.push(add('Qualifier 2',loser,me.winnerId));return clone;}
+    if(q1&&el&&q2&&!fin){const mq=odiLatestFixtureMatch(matches,q1.id),m2=odiLatestFixtureMatch(matches,q2.id);if(!mq?.winnerId||!m2?.winnerId)return clone;clone.playoffFixtures.push(add('Final',mq.winnerId,m2.winnerId));return clone;}
+    return clone;
+  }
+  if(clone.format==='groups-knockout'){
+    const groupA=clone.groups?.A||[],groupB=clone.groups?.B||[];const done=clone.fixtures.length>0&&clone.fixtures.every(f=>odiLatestFixtureMatch(matches,f.id));if(!done)return clone;
+    const semis=clone.playoffFixtures.filter(f=>String(f.round).startsWith('Semi'));
+    if(!semis.length){const fxA=clone.fixtures.filter(f=>groupA.includes(f.teamAId)&&groupA.includes(f.teamBId)),fxB=clone.fixtures.filter(f=>groupB.includes(f.teamAId)&&groupB.includes(f.teamBId));const ta=odiComputeStandings({...clone,teamIds:groupA,fixtures:fxA},matches,teams),tb=odiComputeStandings({...clone,teamIds:groupB,fixtures:fxB},matches,teams);if(ta.length<2||tb.length<2)return clone;clone.playoffFixtures.push(add('Semi Final 1',ta[0].teamId,tb[1].teamId),add('Semi Final 2',tb[0].teamId,ta[1].teamId));return clone;}
+    const final=clone.playoffFixtures.find(f=>f.round==='Final');if(semis.length===2&&!final){const results=semis.map(f=>odiLatestFixtureMatch(matches,f.id));if(results.some(r=>!r?.winnerId))return clone;clone.playoffFixtures.push(add('Final',results[0].winnerId,results[1].winnerId));return clone;}return clone;
+  }
+  if(clone.format==='knockout'){
+    const stage=clone.knockoutStage||'Final',current=clone.playoffFixtures.filter(f=>f.round===stage);if(!current.length||!current.every(f=>odiLatestFixtureMatch(matches,f.id)))return clone;
+    if(stage==='Final'){const finalMatch=odiLatestFixtureMatch(matches,current[0]?.id);if(finalMatch?.winnerId)clone.knockoutChampionId=finalMatch.winnerId;return clone;}
+    const winners=current.map(f=>odiLatestFixtureMatch(matches,f.id)?.winnerId).filter(Boolean);const advancing=[...winners,...(stage==='Preliminary Round'?(clone.knockoutByeTeamIds||[]):[])];
+    if(advancing.length<2){clone.knockoutChampionId=advancing[0]||null;return clone;}
+    const nextStage=knockoutLabelForCount(advancing.length);const next=[];for(let i=0;i<advancing.length;i+=2){if(advancing[i+1])next.push(add(nextStage,advancing[i],advancing[i+1]));}
+    clone.playoffFixtures.push(...next);clone.knockoutStage=nextStage;clone.knockoutByeTeamIds=[];return clone;
+  }
+  return clone;
+}
+function ODIPlayTab({data,update}) {
+  const h=React.createElement;
+  const teams=data.teams.filter(t=>(t.xiOrder||[]).length===11);
+  const lookup=Object.fromEntries(data.players.map(p=>[p.id,p]));
+  const [aId,setA]=useState(''),[bId,setB]=useState(''),[pitch,setPitch]=useState('Standard Deck');
+  const [tossDecision,setTossDecision]=useState('bat'),[seed,setSeed]=useState(String(Math.floor(Math.random()*2147483646)+1));
+  const [newMod,setNewMod]=useState(false),[rotationA,setRotationA]=useState({}),[rotationB,setRotationB]=useState({});
+  const [result,setResult]=useState(null),[tName,setTName]=useState(''),[tTeams,setTTeams]=useState([]),[tFormat,setTFormat]=useState('round-robin');
+  const [homeXIOverride,setHomeXIOverride]=useState([]),[awayXIOverride,setAwayXIOverride]=useState([]),[venueName,setVenueName]=useState(''),[historySearch,setHistorySearch]=useState('');
+  const [openTournament,setOpenTournament]=useState(''),[fixtureId,setFixtureId]=useState('');
+  const A=teams.find(t=>t.id===aId),B=teams.find(t=>t.id===bId);
+  const tournaments=data.odiTournaments||[],matches=data.odiMatches||[];
+  const activeTournament=tournaments.find(t=>t.id===openTournament);
+  const activeHomeXI=homeXIOverride.length?homeXIOverride:(A?.odiHomeXI||A?.xiOrder||[]);const activeAwayXI=awayXIOverride.length?awayXIOverride:(B?.odiAwayXI||B?.xiOrder||[]);
+  const bowlA=A?activeHomeXI.map(id=>lookup[id]).filter(p=>p&&p.isBowler):[];
+  const bowlB=B?activeAwayXI.map(id=>lookup[id]).filter(p=>p&&p.isBowler):[];
+  useEffect(()=>{try{const f=activeTournament?.fixtures?.find(x=>x.id===fixtureId)||activeTournament?.playoffFixtures?.find(x=>x.id===fixtureId);const saved=f?.homeRotation||A?.odiBowlingRotation;if(A&&saved){odiValidateRotation(saved,bowlA);setRotationA(saved);}else setRotationA(A?odiDefaultRotation(bowlA):{});}catch(e){try{setRotationA(A?odiDefaultRotation(bowlA):{});}catch(_){setRotationA({});}}},[aId,fixtureId,openTournament,homeXIOverride]);
+  useEffect(()=>{try{const f=activeTournament?.fixtures?.find(x=>x.id===fixtureId)||activeTournament?.playoffFixtures?.find(x=>x.id===fixtureId);const saved=f?.awayRotation||B?.odiBowlingRotation;if(B&&saved){odiValidateRotation(saved,bowlB);setRotationB(saved);}else setRotationB(B?odiDefaultRotation(bowlB):{});}catch(e){try{setRotationB(B?odiDefaultRotation(bowlB):{});}catch(_){setRotationB({});}}},[bId,fixtureId,openTournament,awayXIOverride]);
+  const standings=activeTournament?(activeTournament.groups?[]:odiComputeStandings(activeTournament,matches,data.teams)):[];
+  const groupStandings=activeTournament?.groups?['A','B'].map(g=>{const ids=activeTournament.groups[g]||[],fx=(activeTournament.fixtures||[]).filter(f=>ids.includes(f.teamAId)&&ids.includes(f.teamBId));return {group:g,rows:odiComputeStandings({...activeTournament,teamIds:ids,fixtures:fx},matches,data.teams)};}):[];
+  const playerRecords=odiComputePlayerRecords(matches,activeTournament?.id||null);
+  const topRuns=[...playerRecords].filter(r=>r.batInns>0).sort((a,b)=>b.runs-a.runs||b.sr-a.sr).slice(0,5);
+  const topWickets=[...playerRecords].filter(r=>r.bowlBalls>0).sort((a,b)=>b.wickets-a.wickets||a.econ-b.econ).slice(0,5);
+  const makeTournament=()=>{
+    if(!tName.trim()||tTeams.length<2){window.alert('Enter a tournament name and select at least two teams.');return;}
+    if(tFormat==='round-robin-playoffs'&&tTeams.length<4){window.alert('Round Robin + Playoffs requires at least four teams.');return;}
+    let fixtures=[],playoffFixtures=[],knockoutStage=null,knockoutByeTeamIds=[],groups=null;
+    if(['double-round-robin','round-robin-playoffs'].includes(tFormat)){if(tTeams.length<7||tTeams.length>10){window.alert('Double Round Robin + Playoffs requires 7 to 10 teams.');return;}fixtures=generateDoubleRoundRobin(tTeams).map((f,i)=>({...f,id:nid('odifx'),matchNo:i+1}));}
+    else if(tFormat==='round-robin')fixtures=generateRoundRobin(tTeams).map((f,i)=>({...f,id:nid('odifx'),matchNo:i+1}));
+    else if(tFormat==='groups-knockout'){if(tTeams.length<4){window.alert('Groups + Knockout requires at least four teams.');return;}const mid=Math.ceil(tTeams.length/2),groupA=tTeams.slice(0,mid),groupB=tTeams.slice(mid);groups={A:groupA,B:groupB};fixtures=[...generateRoundRobin(groupA),...generateRoundRobin(groupB)].map((f,i)=>({...f,id:nid('odifx'),matchNo:i+1,round:`${f.round} · Group ${groupA.includes(f.teamAId)?'A':'B'}`}));}
+    else {const k=generateKnockoutInitial(tTeams);playoffFixtures=k.fixtures.map(f=>({...f,id:nid('odifx')}));knockoutStage=k.stage;knockoutByeTeamIds=k.byeTeamIds||[];}
+    const tn={id:nid('oditn'),name:tName.trim(),teamIds:tTeams,format: tFormat==='round-robin-playoffs'?'double-round-robin':tFormat,fixtures,playoffFixtures,knockoutStage,knockoutByeTeamIds,groups};
+    update({...data,odiTournaments:[...tournaments,tn]});setOpenTournament(tn.id);setTName('');setTTeams([]);
+  };
+  const run=()=>{
+    try{
+      if(!A||!B||A.id===B.id)throw new Error('Select two different teams.');
+      const s=Number(seed);if(!Number.isInteger(s)||s<0||s>4294967295)throw new Error('Seed must be an integer from 0 to 4294967295.');
+      const matchA={...A,xiOrder:activeHomeXI},matchB={...B,xiOrder:activeAwayXI};
+      const effRotationA=Object.keys(rotationA).length===50?rotationA:odiDefaultRotation(bowlA),effRotationB=Object.keys(rotationB).length===50?rotationB:odiDefaultRotation(bowlB);
+      const r=odiPlayMatch(matchA,matchB,pitch,effRotationA,effRotationB,lookup,tossDecision,s,newMod);
+      const fixture=activeTournament?.fixtures?.find(f=>f.id===fixtureId)||activeTournament?.playoffFixtures?.find(f=>f.id===fixtureId);
+      const record={...r,id:nid('odim'),date:new Date().toISOString(),teamAName:A.name,teamBName:B.name,inn1TeamName:r.inn1TeamId===A.id?A.name:B.name,inn2TeamName:r.inn2TeamId===A.id?A.name:B.name,odiTournamentId:openTournament||null,odiFixtureId:fixtureId||null,homeXI:[...activeHomeXI],awayXI:[...activeAwayXI],homeRotation:{...effRotationA},awayRotation:{...effRotationB},venueName:venueName||fixture?.venueName||A.groundName||B.groundName||'Venue not specified'};
+      const nextMatches=[record,...matches.filter(m=>!(fixtureId&&m.odiFixtureId===fixtureId))];
+      update({...data,odiMatches:nextMatches});setResult(record);
+    }catch(e){window.alert(e.message||'ODI simulation failed.');}
+  };
+  const saveOdiRotation=(team,rotation,setRotation,next,side)=>{setRotation(next);if(activeTournament&&fixtureId){updateFixtureField(side==='home'?'homeRotation':'awayRotation',next);}else{update({...data,teams:data.teams.map(t=>t.id===team.id?{...t,odiBowlingRotation:next}:t)});}};
+  const rotationEditor=(rotation,setRotation,bowlers,team,side)=>h('div',{style:{display:'grid',gridTemplateColumns:'repeat(5,minmax(0,1fr))',gap:5,marginBottom:12}},
+    Array.from({length:50},(_,i)=>{const over=i+1;return h('label',{key:over,style:{fontSize:9,color:C.textFaint}},`Ov ${over}`,
+      h('select',{style:{...input,fontSize:9,padding:'3px 1px'},value:rotation[over]||'',onChange:e=>saveOdiRotation(team,rotation,setRotation,{...rotation,[over]:e.target.value},side)},
+        h('option',{value:''},'—'),bowlers.map(p=>h('option',{key:p.id,value:p.id},p.name))));}));
+  const updateFixtureField=(field,value)=>{if(!activeTournament||!fixtureId)return;const patchList=list=>(list||[]).map(f=>f.id===fixtureId?{...f,[field]:value}:f);update({...data,odiTournaments:tournaments.map(t=>t.id===activeTournament.id?{...t,fixtures:patchList(t.fixtures),playoffFixtures:patchList(t.playoffFixtures)}:t)});};
+  const updateFixtureXI=(side,next)=>{
+    if(side==='home')setHomeXIOverride(next);else setAwayXIOverride(next);
+    if(activeTournament&&fixtureId){const patchList=(list)=>(list||[]).map(f=>f.id===fixtureId?{...f,[side==='home'?'homeXI':'awayXI']:next}:f);update({...data,odiTournaments:tournaments.map(t=>t.id===activeTournament.id?{...t,fixtures:patchList(t.fixtures),playoffFixtures:patchList(t.playoffFixtures)}:t)});}
+    else if(A&&B){const target=side==='home'?A:B;const key=side==='home'?'odiHomeXI':'odiAwayXI';update({...data,teams:data.teams.map(t=>t.id===target.id?{...t,[key]:next}:t)});}
+  };
+  const chooseFixture=(f)=>{
+    const homeId=f.homeTeamId||f.teamAId,awayId=f.awayTeamId||f.teamBId;const home=teams.find(t=>t.id===homeId),away=teams.find(t=>t.id===awayId);
+    setA(homeId);setB(awayId);setFixtureId(f.id);setResult(null);setPitch(f.pitch||'Standard Deck');setVenueName(f.venueName||home?.groundName||'');
+    setHomeXIOverride(f.homeXI||home?.odiHomeXI||home?.xiOrder||[]);setAwayXIOverride(f.awayXI||away?.odiAwayXI||away?.xiOrder||[]);
+    try{const l=Object.fromEntries(data.players.map(p=>[p.id,p]));setRotationA(f.homeRotation||(home?.odiBowlingRotation)|| (home?odiDefaultRotation((f.homeXI||home.odiHomeXI||home.xiOrder).map(id=>l[id]).filter(p=>p&&p.isBowler)):{}));}catch(e){setRotationA({});}
+    try{const l=Object.fromEntries(data.players.map(p=>[p.id,p]));setRotationB(f.awayRotation||(away?.odiBowlingRotation)|| (away?odiDefaultRotation((f.awayXI||away.odiAwayXI||away.xiOrder).map(id=>l[id]).filter(p=>p&&p.isBowler)):{}));}catch(e){setRotationB({});}
+  };
+  const xiChooser=(team,selected,side)=>h('div',{style:{border:`1px solid ${C.lineSoft}`,borderRadius:8,padding:8,marginTop:8}},
+    h('div',{style:{fontSize:11,color:C.accent,fontWeight:700,marginBottom:5}},`${side==='home'?'Home':'Away'} XI · ${team?.name||'Team'} · ${selected.length}/11`),
+    h('div',{style:{maxHeight:150,overflowY:'auto',display:'grid',gridTemplateColumns:'1fr 1fr',gap:4}},(team?.squad||team?.xiOrder||[]).map(id=>{const pl=lookup[id];if(!pl)return null;return h('label',{key:id,style:{fontSize:10,color:C.textDim,display:'flex',gap:4,alignItems:'center'}},h('input',{type:'checkbox',checked:selected.includes(id),disabled:(!selected.includes(id)&&selected.length>=11)||(selected.includes(id)&&selected.length===1),onChange:e=>updateFixtureXI(side,e.target.checked?[...selected,id]:selected.filter(x=>x!==id))}),pl.name);})),
+    h('div',{style:{fontSize:10,color:C.textDim,fontWeight:700,margin:'8px 0 4px'}},'Batting order · use arrows to reorder'),
+    selected.map((id,i)=>h('div',{key:id,style:{display:'flex',alignItems:'center',gap:6,padding:'3px 0',borderBottom:`1px solid ${C.lineSoft}`,fontSize:10}},h('span',{style:{width:18,color:C.textFaint}},String(i+1)),h('span',{style:{flex:1}},lookup[id]?.name||id),h('button',{disabled:i===0,style:{...btn,padding:'2px 6px',opacity:i===0?.35:1},onClick:()=>{const next=[...selected];[next[i-1],next[i]]=[next[i],next[i-1]];updateFixtureXI(side,next);}},'↑'),h('button',{disabled:i===selected.length-1,style:{...btn,padding:'2px 6px',opacity:i===selected.length-1?.35:1},onClick:()=>{const next=[...selected];[next[i+1],next[i]]=[next[i],next[i+1]];updateFixtureXI(side,next);}},'↓'))));
+  const tournamentFixtures=activeTournament?h('div',null,
+    h('div',{style:{marginTop:12,fontWeight:700,color:C.accent}},'Fixtures'),
+    [...(activeTournament.fixtures||[]),...(activeTournament.playoffFixtures||[])].map(f=>{const done=matches.find(m=>m.odiFixtureId===f.id);const home=teams.find(t=>t.id===(f.homeTeamId||f.teamAId)),away=teams.find(t=>t.id===(f.awayTeamId||f.teamBId));return h('div',{key:f.id,style:{display:'flex',justifyContent:'space-between',gap:8,padding:'7px 0',borderBottom:`1px solid ${C.lineSoft}`,fontSize:11}},
+      `${f.round?f.round+' · ':''}${home?.name||'?'} vs ${away?.name||'?'}`,
+      h('button',{style:btn,onClick:()=>chooseFixture(f)},done?'Resimulate':'Set up'));}),
+    A&&B&&h('div',{style:{marginTop:12}},xiChooser(A,homeXIOverride,'home'),xiChooser(B,awayXIOverride,'away'),h('div',{style:{fontSize:10,color:C.textFaint,marginTop:5}},fixtureId&&activeTournament?'Fixture-specific Home/Away XIs are saved independently.':'Home and Away XI presets are saved separately for each team. Select exactly 11 players on each side.')),
+    groupStandings.length?h('div',null,groupStandings.map(g=>h('div',{key:g.group,style:{marginTop:10}},h('div',{style:{fontWeight:700,color:C.accent}},`Group ${g.group}`),g.rows.map((r,i)=>h('div',{key:r.teamId,style:{fontSize:11,padding:'4px 0',color:C.textDim}},`${i+1}. ${r.team} · ${r.p} P · ${r.w} W · ${r.pts} Pts · NRR ${r.nrr.toFixed(3)}`))))):null,
+    activeTournament.playoffFixtures?.some(f=>f.round==='Final'&&odiLatestFixtureMatch(matches,f.id)?.winnerId)&&h('div',{style:{marginTop:12,padding:10,borderRadius:8,background:C.panelAlt,color:C.accent,fontWeight:700}},`ODI CHAMPION · ${teams.find(t=>t.id===odiLatestFixtureMatch(matches,activeTournament.playoffFixtures.find(f=>f.round==='Final').id)?.winnerId)?.name||'Champion'}`),
+    h('div',{style:{marginTop:12,fontWeight:700,color:C.accent}},'Points Table'),
+    activeTournament.format!=='knockout'&&!activeTournament.groups&&standings.map((r,i)=>h('div',{key:r.teamId,style:{fontSize:11,padding:'4px 0',color:C.textDim}},`${i+1}. ${r.team} · ${r.p} P · ${r.w} W · ${r.pts} Pts · NRR ${r.nrr.toFixed(3)}`)),
+    activeTournament.format!=='round-robin'&&h('button',{style:{...btn,marginTop:10},onClick:()=>{const next=odiAdvanceTournament(activeTournament,matches,teams);update({...data,odiTournaments:tournaments.map(t=>t.id===activeTournament.id?next:t)});}},'Advance / Generate Next Stage')):null;
+  const scorecard=(inn,teamName)=>h('div',{style:{marginBottom:22,overflowX:'auto'}},
+    h('h3',{style:{color:C.accent,fontSize:13}},`${teamName} · ${inn.totalRuns}/${inn.totalWkts} (${inn.overs} overs)`),
+    h('table',{style:{width:'100%',borderCollapse:'collapse',fontSize:10}},
+      h('thead',null,h('tr',null,['Batter','Dismissal','R','B','4s','6s','SR'].map(x=>h('th',{key:x,style:{textAlign:'left',padding:5,color:C.accent,borderBottom:`1px solid ${C.line}`}},x)))),
+      h('tbody',null,inn.battingCard.map(b=>h('tr',{key:b.id},[b.name,b.didNotBat?'did not bat':(b.out?b.howOut:'not out'),b.runs,b.balls,b.fours,b.sixes,b.sr].map((x,j)=>h('td',{key:j,style:{padding:5,borderBottom:`1px solid ${C.lineSoft}`,color:C.textDim}},String(x))))))),
+    h('div',{style:{fontSize:10,color:C.textDim,marginTop:6}},`Extras: 0 · Fall of wickets: ${inn.fallOfWickets.map(x=>`${x.wicket}-${x.score} (${x.batter}, ${x.over})`).join(', ')||'—'}`),
+    h('div',{style:{fontSize:10,color:C.textDim,marginTop:4}},`Partnerships: ${inn.partnerships.map(x=>`${x.runs} (${x.balls})`).join(' · ')}`),
+    h('table',{style:{width:'100%',borderCollapse:'collapse',fontSize:10,marginTop:8}},
+      h('thead',null,h('tr',null,['Bowler','O','M','R','W','Econ'].map(x=>h('th',{key:x,style:{textAlign:'left',padding:5,color:C.accent}},x)))),
+      h('tbody',null,inn.bowlingCard.map(b=>h('tr',{key:b.id},[b.name,b.overs,b.maidens,b.runs,b.wkts,b.econ].map((x,j)=>h('td',{key:j,style:{padding:5,color:C.textDim}},String(x))))))));
+  return h('div',null,
+    h('div',{style:{...card,marginBottom:16}},
+      h('div',{style:sectionTitle},'ODI · 50-Over Simulation Engine'),
+      h('div',{style:{fontSize:11,color:C.textDim,marginBottom:12}},'Independent ODI system. Separate results and tournaments; it does not call the T20 simulation engine.'),
+      h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}},
+        h('select',{style:input,value:aId,onChange:e=>{const t=teams.find(x=>x.id===e.target.value);setA(e.target.value);setFixtureId('');setOpenTournament('');setHomeXIOverride(t?.odiHomeXI||t?.xiOrder||[]);setResult(null);}},h('option',{value:''},'Home team'),teams.map(t=>h('option',{key:t.id,value:t.id},t.name))),
+        h('select',{style:input,value:bId,onChange:e=>{const t=teams.find(x=>x.id===e.target.value);setB(e.target.value);setFixtureId('');setOpenTournament('');setAwayXIOverride(t?.odiAwayXI||t?.xiOrder||[]);setResult(null);}},h('option',{value:''},'Away team'),teams.map(t=>h('option',{key:t.id,value:t.id},t.name))),
+        h('select',{style:input,value:pitch,onChange:e=>{setPitch(e.target.value);updateFixtureField('pitch',e.target.value);}},ODI_PITCH_NAMES.map(x=>h('option',{key:x,value:x},x)))),
+      h('input',{style:{...input,marginTop:8},value:venueName,onChange:e=>{setVenueName(e.target.value);updateFixtureField('venueName',e.target.value);},placeholder:'Venue / ground (optional)'}),
+      h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8,marginTop:8}},
+        h('select',{style:input,value:tossDecision,onChange:e=>setTossDecision(e.target.value)},h('option',{value:'bat'},'Toss winner elects to bat'),h('option',{value:'bowl'},'Toss winner elects to bowl')),
+        h('input',{style:input,value:seed,onChange:e=>setSeed(e.target.value),placeholder:'Integer seed'}),
+        h('label',{style:{fontSize:11,color:C.textDim,display:'flex',alignItems:'center',gap:6}},h('input',{type:'checkbox',checked:newMod,onChange:e=>setNewMod(e.target.checked)}),'New batter modifier')),
+      A&&B?h('div',null,h('div',{style:{marginTop:14,fontSize:12,color:C.accent,fontWeight:700}},`${B.name} bowling rotation`),rotationEditor(rotationB,setRotationB,bowlB,B,'away'),h('div',{style:{fontSize:12,color:C.accent,fontWeight:700}},`${A.name} bowling rotation`),rotationEditor(rotationA,setRotationA,bowlA,A,'home')):null,
+      h('button',{style:{...btnPrimary,marginTop:8},onClick:run},'SIMULATE ODI MATCH')),
+    h('div',{style:{...card,marginBottom:16}},
+      h('div',{style:sectionTitle},'ODI Tournaments'),
+      h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr auto',gap:8,marginBottom:10}},h('input',{style:input,value:tName,onChange:e=>setTName(e.target.value),placeholder:'New ODI tournament name'}),h('select',{style:input,value:tFormat,onChange:e=>setTFormat(e.target.value)},h('option',{value:'round-robin'},'Single Round Robin'),h('option',{value:'double-round-robin'},'Double Round Robin + Playoffs · 7–10 teams'),h('option',{value:'groups-knockout'},'Groups + Knockout'),h('option',{value:'knockout'},'Single Elimination Knockout')),h('button',{style:btn,onClick:makeTournament},'Create')), 
+      h('div',{style:{display:'flex',gap:8,flexWrap:'wrap',marginBottom:10}},teams.map(t=>h('label',{key:t.id,style:{fontSize:11,color:C.textDim}},h('input',{type:'checkbox',checked:tTeams.includes(t.id),onChange:e=>setTTeams(e.target.checked?[...tTeams,t.id]:tTeams.filter(x=>x!==t.id))}),t.name))),
+      h('select',{style:input,value:openTournament,onChange:e=>{setOpenTournament(e.target.value);setFixtureId('');setHomeXIOverride(A?.odiHomeXI||A?.xiOrder||[]);setAwayXIOverride(B?.odiAwayXI||B?.xiOrder||[]);setVenueName('');setPitch('Standard Deck');}},h('option',{value:''},'Standalone match / choose tournament'),tournaments.map(t=>h('option',{key:t.id,value:t.id},t.name))),tournamentFixtures),
+    h('div',{style:{...card,marginBottom:16}},h('div',{style:sectionTitle},'ODI Player Records · Separate from T20'),
+      h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}},
+        h('div',null,h('div',{style:{fontSize:12,color:C.accent,fontWeight:700,marginBottom:7}},'Top Run Scorers'),topRuns.map((r,i)=>h('div',{key:r.id,style:{fontSize:10.5,color:C.textDim,padding:'5px 0',borderBottom:`1px solid ${C.lineSoft}`}},`${i+1}. ${r.name} · ${r.runs} runs · Avg ${r.average==null?'—':r.average.toFixed(2)} · SR ${r.sr.toFixed(2)}`))),
+        h('div',null,h('div',{style:{fontSize:12,color:C.accent,fontWeight:700,marginBottom:7}},'Top Wicket Takers'),topWickets.map((r,i)=>h('div',{key:r.id,style:{fontSize:10.5,color:C.textDim,padding:'5px 0',borderBottom:`1px solid ${C.lineSoft}`}},`${i+1}. ${r.name} · ${r.wickets} wickets · Econ ${r.econ.toFixed(2)} · Bowl SR ${r.bowlSR==null?'—':r.bowlSR.toFixed(2)}`))))),
+    h('div',{style:{...card,marginBottom:16}},h('div',{style:sectionTitle},'ODI Match History'),h('input',{style:input,value:historySearch,onChange:e=>setHistorySearch(e.target.value),placeholder:'Search teams, tournament or pitch'}),
+      matches.filter(m=>(!openTournament||m.odiTournamentId===openTournament)&&`${m.teamAName} ${m.teamBName} ${m.pitch} ${m.odiTournamentId||''}`.toLowerCase().includes(historySearch.toLowerCase())).slice(0,30).map(m=>h('div',{key:m.id,style:{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',padding:'7px 0',borderBottom:`1px solid ${C.lineSoft}`,fontSize:10.5}},h('div',null,h('div',{style:{fontWeight:700,color:C.text}},`${m.teamAName} vs ${m.teamBName}`),h('div',{style:{color:C.textDim}},`${m.winnerId?(m.winnerId===m.teamAId?m.teamAName:m.teamBName)+' won by '+m.margin:'Match tied'} · ${m.pitch} · ${new Date(m.date).toLocaleDateString()}`)),h('button',{style:btn,onClick:()=>setResult(m)},'View Scorecard')))),
+    result?h('div',{style:card},
+      h('div',{style:sectionTitle},`${result.teamAName} vs ${result.teamBName} · ODI`),
+      h('div',{style:{textAlign:'center',fontSize:13,color:C.accent2,fontWeight:700,marginBottom:12}},result.winnerId?`${result.winnerId===result.teamAId?result.teamAName:result.teamBName} won by ${result.margin}`:'Match tied'),
+      h('div',{style:{fontSize:10,color:C.textDim,textAlign:'center',marginBottom:12}},`Toss: ${result.toss?.summary||'—'} · Pitch: ${result.pitch} · Seed: ${result.seed} · ${result.rotationAudit}`),
+      result.playerOfMatch?h('div',{style:{textAlign:'center',color:C.accent,marginBottom:12}},`Player of the Match: ${result.playerOfMatch.name} · Impact ${result.playerOfMatch.impact}`):null,
+      h('button',{style:{...btnPrimary,marginBottom:12},onClick:()=>exportODIScorecardPDF(result,result.teamAName,result.teamBName)},'DOWNLOAD ODI SCORECARD PDF'),
+      h('div',{style:{fontWeight:700,color:C.accent,fontSize:12,margin:'14px 0 7px'}},'PRE-MATCH UPDATED TIER VERIFICATION'),
+      ...[['Team A',result.verification.teamA],['Team B',result.verification.teamB]].map(([label,rows])=>h('div',{key:label,style:{overflowX:'auto',marginBottom:12}},h('div',{style:{fontSize:11,color:C.textDim,fontWeight:700,marginBottom:4}},label),h('table',{style:{width:'100%',borderCollapse:'collapse',fontSize:9}},h('thead',null,h('tr',null,['Player','Role','Base Stats','Pitch Modifier','Adjusted Stats','Previous Tier','New Tier'].map(x=>h('th',{key:x,style:{textAlign:'left',padding:4,color:C.accent,borderBottom:`1px solid ${C.line}`}},x)))),h('tbody',null,rows.map((r,i)=>h('tr',{key:i},[r.player,r.role,r.baseStats,r.pitchModifier,r.adjustedStats,r.previousTier,r.newTier].map((v,j)=>h('td',{key:j,style:{padding:4,color:C.textDim,borderBottom:`1px solid ${C.lineSoft}`}},String(v))))))))),
+      scorecard(result.inn1,result.inn1TeamName||data.teams.find(t=>t.id===result.inn1TeamId)?.name||result.teamAName),
+      scorecard(result.inn2,result.inn2TeamName||data.teams.find(t=>t.id===result.inn2TeamId)?.name||result.teamBName)):null);
+}
+
 // ============================================================================
 // PLAY MATCH TAB
 // ============================================================================
@@ -2254,7 +2623,8 @@ function App() {
         { key: "players", label: "Players", icon: Users },
         { key: "pitches", label: "Pitches", icon: MapPin },
         { key: "teams", label: "Teams", icon: Shield },
-        { key: "play", label: "Play Match", icon: PlayCircle },
+        { key: "play", label: "Play T20", icon: PlayCircle },
+        { key: "odi", label: "ODI Centre", icon: Trophy },
         { key: "tournaments", label: "Tournaments", icon: Trophy },
         { key: "schedule", label: "Schedule", icon: Clock },
         { key: "records", label: "Records", icon: Award },
@@ -2270,7 +2640,7 @@ function App() {
                     React.createElement("div", { style: { ...eyebrow, display: "flex", alignItems: "center", gap: 6 } },
                         React.createElement("span", { style: { width: 6, height: 6, borderRadius: "50%", background: C.accent2, display: "inline-block" } }),
                         "Stat-Only Simulation Engine"),
-                    React.createElement("div", { className: "app-title", style: { fontSize: 30, fontWeight: 700, fontFamily: serif, letterSpacing: "-0.015em", marginTop: 4 } }, "T20 Cricket League Simulator"),
+                    React.createElement("div", { className: "app-title", style: { fontSize: 30, fontWeight: 700, fontFamily: serif, letterSpacing: "-0.015em", marginTop: 4 } }, "Cricket League Simulator"),
                     React.createElement("div", { style: { fontSize: 11, color: C.textDim, marginTop: 4 } }, "HOST CONTROL \u00B7 10-TEAM \u00B7 STAT-DRIVEN ENGINE")),
                 React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12 } },
                     React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 11, color: saveState === "error" ? C.red : C.textFaint } },
@@ -2287,6 +2657,7 @@ function App() {
             tab === "pitches" && React.createElement(PitchesTab, { data: data, update: update }),
             tab === "teams" && React.createElement(TeamsTab, { data: data, update: update }),
             tab === "play" && React.createElement(PlayMatchTab, { data: data, update: update, prefill: prefill }),
+            tab === "odi" && React.createElement(ODIPlayTab, { data: data, update: update }),
             tab === "tournaments" && React.createElement(TournamentsTab, { data: data, update: update, onPlayFixture: (pf) => { setPrefill(pf); setTab("play"); } }),
             tab === "schedule" && React.createElement(ScheduleTab, { data: data, onPlayFixture: (pf) => { setPrefill(pf); setTab("play"); } }),
             tab === "records" && React.createElement(RecordsTab, { data: data }),
