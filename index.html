@@ -800,6 +800,134 @@ function parsePlayingXIText(text) {
         warnings.push("No [TEAM] PLAYING XI header was detected.");
     return { teams, warnings };
 }
+
+function parseODIPlayingXIText(text) {
+    const warnings = [];
+    const teams = [];
+    const normalized = String(text || "").replace(/\r/g, "").replace(/\u00a0/g, " ").trim();
+    if (!normalized)
+        return { teams: [], warnings: ["Paste at least one [TEAM] PLAYING XI block."] };
+    const blocks = normalized.split(/(?=^\s*\[[^\]]+\]\s*PLAYING\s+XI\s*$)/im).filter(Boolean);
+    blocks.forEach((block) => {
+        const header = block.match(/^\s*\[([^\]]+)\]\s*PLAYING\s+XI\s*$/im);
+        if (!header)
+            return;
+        const teamName = header[1].trim();
+        const rotationMarker = block.search(/^\s*\[[^\]]+\]\s*(?:BOWLING\s+ROTATION|ROTATION\s+LOCK)\s*\|?\s*$/im);
+        const xiText = rotationMarker >= 0 ? block.slice(header.index + header[0].length, rotationMarker) : block.slice(header.index + header[0].length);
+        const rotationText = rotationMarker >= 0 ? block.slice(rotationMarker) : "";
+        const lines = xiText.split("\n");
+        const players = [];
+        let current = null;
+        const finish = () => { if (current) {
+            players.push(current);
+            current = null;
+        } };
+        lines.forEach((raw) => {
+            const line = raw.trim();
+            if (!line)
+                return;
+            const numbered = line.match(/^(\d+)\.\s*(.+)$/);
+            if (numbered) {
+                finish();
+                const roleTags = [...numbered[2].matchAll(/\(([^)]+)\)/g)].map(x => x[1].trim());
+                const roleText = roleTags.join(" ");
+                const cleanName = numbered[2].replace(/\s*\([^)]*\)/g, "").trim();
+                const typeMatch = roleText.match(/(Off\s*Spin|Leg\s*Spin|Left[- ]Arm\s*Orthodox|Left[- ]Arm\s*Wrist\s*Spin|Fast[- ]Medium|Medium[- ]Fast|Fast|Medium)/i);
+                current = { order: Number(numbered[1]), name: cleanName, isWK: /\bWK\b/i.test(roleText), isCaptain: /\bC\b/i.test(roleText), avg: null, sr: null, hs: null, bowlAvg: null, bowlSR: null, econ: null, isBowler: false, bowlingType: typeMatch ? typeMatch[1].replace(/\s+/g, " ").trim() : "" };
+                return;
+            }
+            if (!current)
+                return;
+            const bat = line.match(/Bat\s*Avg\s*[-:]\s*([\d.]+)\s*\|\s*SR\s*[-:]\s*([\d.]+)/i);
+            if (bat) {
+                current.avg = Number(bat[1]);
+                current.sr = Number(bat[2]);
+                return;
+            }
+            const hs = line.match(/(?:HS|Highest\s*Score)\s*[-:]\s*([\d.]+)/i);
+            if (hs) {
+                current.hs = Number(hs[1]);
+                return;
+            }
+            const bt = line.match(/(?:Bowl(?:ing)?\s*Type|Type)\s*[-:]\s*(.+)$/i);
+            if (bt) {
+                current.bowlingType = bt[1].trim();
+                return;
+            }
+            const bowl = line.match(/^\|?\s*Bowl\s*Avg\s*[-:]\s*([\d.]+)?\s*\|\s*(?:Bowl\s*)?SR\s*[-:]\s*([\d.]+)\s*\|\s*Econ\s*[-:]\s*([\d.]+)/i);
+            if (bowl) {
+                current.bowlAvg = bowl[1] ? Number(bowl[1]) : null;
+                current.bowlSR = bowl[2] ? Number(bowl[2]) : null;
+                current.econ = Number(bowl[3]);
+                current.isBowler = true;
+                if (current.bowlAvg == null && current.bowlSR != null)
+                    current.bowlAvg = Number((current.econ * current.bowlSR / 6).toFixed(2));
+                if (current.bowlSR == null && current.bowlAvg != null && current.econ > 0)
+                    current.bowlSR = Number((current.bowlAvg * 6 / current.econ).toFixed(2));
+            }
+        });
+        finish();
+        players.sort((a, b) => a.order - b.order);
+        if (players.length !== 11)
+            warnings.push(`${teamName}: found ${players.length} players; a Playing XI should have 11.`);
+        const seen = new Set();
+        players.forEach((p) => {
+            const key = p.name.toLowerCase();
+            if (seen.has(key))
+                warnings.push(`${teamName}: duplicate player name "${p.name}".`);
+            seen.add(key);
+            if ((p.avg == null || p.sr == null) && !p.isBowler)
+                warnings.push(`${teamName}: ${p.name} is missing batting Average/SR.`);
+            if (p.isBowler && (p.bowlSR == null || p.econ == null))
+                warnings.push(`${teamName}: ${p.name} is missing bowling SR or Economy.`);
+        });
+        const rotation = {};
+        const rotationLines = rotationText.split("\n");
+        rotationLines.forEach((raw) => {
+            const m = raw.trim().match(/^#?\s*(\d+)\s+(?:\(([^)]+)\)|([^:]+))\s*:\s*(.+)$/);
+            if (!m)
+                return;
+            const playerNumber = Number(m[1]);
+            const playerName = (m[2] || m[3] || "").trim();
+            const player = players.find((p) => p.order === playerNumber) || players.find((p) => p.name.toLowerCase() === playerName.toLowerCase()) || players.find((p) => p.name.toLowerCase().includes(playerName.toLowerCase()));
+            const overs = m[4].split(",").map((x) => Number(x.trim())).filter((x) => Number.isInteger(x) && x >= 1 && x <= 50);
+            if (!player) {
+                warnings.push(`${teamName}: rotation player "${playerName}" was not found in the XI.`);
+                return;
+            }
+            if (!player.isBowler) {
+                warnings.push(`${teamName}: ${player.name} is assigned overs but has no bowling stats.`);
+            }
+            if (overs.length > 10)
+                warnings.push(`${teamName}: ${player.name} has more than 10 ODI overs locked.`);
+            overs.forEach((over) => {
+                if (rotation[over])
+                    warnings.push(`${teamName}: over ${over} is assigned twice.`);
+                rotation[over] = player.name;
+            });
+        });
+        if (Object.keys(rotation).length !== 50)
+            warnings.push(`${teamName}: ODI rotation lock covers ${Object.keys(rotation).length}/50 overs.`);
+        const rotationCounts = {}; let previousRotationBowler = null;
+        for (let over = 1; over <= 50; over++) {
+            const bowlerName = rotation[over];
+            if (!bowlerName) continue;
+            rotationCounts[bowlerName] = (rotationCounts[bowlerName] || 0) + 1;
+            if (bowlerName === previousRotationBowler) warnings.push(`${teamName}: ${bowlerName} is assigned consecutive overs (${over - 1} and ${over}).`);
+            if (rotationCounts[bowlerName] > 10) warnings.push(`${teamName}: ${bowlerName} exceeds the 10-over ODI limit.`);
+            previousRotationBowler = bowlerName;
+        }
+        if (Object.keys(rotationCounts).length < 5) warnings.push(`${teamName}: ODI rotation must use at least five bowlers.`);
+        const optionsMatch = rotationText.match(/(?:^|\n)\s*BOWLING\s+OPTIONS\s*:\s*([^\n]+)/i);
+        const bowlingOptions = optionsMatch ? optionsMatch[1].split(/[•,]/).map((x) => x.trim()).filter(Boolean) : [];
+        teams.push({ name: teamName, players, rotation, bowlingOptions });
+    });
+    if (!teams.length)
+        warnings.push("No [TEAM] PLAYING XI header was detected.");
+    return { teams, warnings };
+}
+
 function mergeImportedData(data, parsed) {
     const players = [...data.players];
     const warnings = [...(parsed.warnings || [])];
@@ -851,11 +979,58 @@ function mergeImportedData(data, parsed) {
     });
     return { ...data, players, teams, importWarnings: warnings };
 }
+
+function mergeImportedODIData(data, parsed) {
+    const players = [...(data.odiPlayers || [])];
+    const warnings = [...(parsed.warnings || [])];
+    const teams = [...data.teams];
+    const playerByName = new Map(players.map((p) => [p.name.trim().toLowerCase(), p]));
+    const teamByName = new Map(teams.map((t) => [t.name.trim().toLowerCase(), t]));
+    parsed.teams.forEach((sourceTeam) => {
+        let team = teamByName.get(sourceTeam.name.toLowerCase());
+        if (!team) {
+            if (teams.length >= 10) {
+                warnings.push(`${sourceTeam.name}: team limit reached; this team was not imported.`);
+                return;
+            }
+            team = { id: nid("t"), name: sourceTeam.name, color: "#1D6B47", squad: [], xiOrder: [], groundName: "", homeGroundId: "", bowlingRotation: {} };
+            teams.push(team);
+            teamByName.set(sourceTeam.name.toLowerCase(), team);
+        }
+        const xiOrder = [];
+        sourceTeam.players.forEach((src) => {
+            const key = src.name.trim().toLowerCase();
+            let p = playerByName.get(key);
+            if (!p) {
+                p = { id: nid("odi_p"), name: src.name, avg: src.avg, sr: src.sr, hs: src.hs, isBowler: src.isBowler, bowlAvg: src.bowlAvg, bowlSR: src.bowlSR, econ: src.econ, bowlingType: src.bowlingType || "", isSpin: /spin/i.test(src.bowlingType || ""), isWK: src.isWK, isCaptain: src.isCaptain, odiOnly: true };
+                players.push(p);
+                playerByName.set(key, p);
+            } else {
+                Object.assign(p, { avg: src.avg, sr: src.sr, hs: src.hs ?? p.hs ?? null, isBowler: src.isBowler, bowlAvg: src.bowlAvg ?? p.bowlAvg ?? null, bowlSR: src.bowlSR ?? p.bowlSR ?? null, econ: src.econ ?? p.econ ?? null, bowlingType: src.bowlingType || p.bowlingType || "", isSpin: /spin/i.test(src.bowlingType || p.bowlingType || ""), isWK: src.isWK, isCaptain: src.isCaptain, odiOnly: true });
+            }
+            xiOrder.push(p.id);
+        });
+        const bowlingRotation = {};
+        Object.entries(sourceTeam.rotation).forEach(([over, playerName]) => {
+            const p = playerByName.get(playerName.toLowerCase());
+            if (p) bowlingRotation[over] = p.id;
+        });
+        // These fields are ODI-specific. T20 squad, XI, player records and rotation remain unchanged.
+        team.odiHomeXI = xiOrder.slice(0, 11);
+        team.odiAwayXI = xiOrder.slice(0, 11);
+        team.odiBowlingRotation = bowlingRotation;
+    });
+    return { ...data, odiPlayers: players, teams, importWarnings: warnings };
+}
+
 function PlayersTab({ data, update }) {
     const [draft, setDraft] = useState({ name: "", avg: 30, sr: 130, hs: "", isBowler: false, bowlAvg: "", bowlSR: "", econ: "", bowlingType: "" });
     const [bulkText, setBulkText] = useState("");
     const [importMessage, setImportMessage] = useState("");
     const [importWarnings, setImportWarnings] = useState([]);
+    const [odiBulkText, setOdiBulkText] = useState("");
+    const [odiImportMessage, setOdiImportMessage] = useState("");
+    const [odiImportWarnings, setOdiImportWarnings] = useState([]);
     const importPlayingXIs = () => {
         const parsed = parsePlayingXIText(bulkText);
         setImportWarnings(parsed.warnings || []);
@@ -868,6 +1043,19 @@ function PlayersTab({ data, update }) {
         delete next.importWarnings;
         update(next);
         setImportMessage(`Imported ${parsed.teams.length} team${parsed.teams.length === 1 ? "" : "s"} and ${parsed.teams.reduce((n, t) => n + t.players.length, 0)} players.`);
+    };
+    const importODIPlayingXIs = () => {
+        const parsed = parseODIPlayingXIText(odiBulkText);
+        setOdiImportWarnings(parsed.warnings || []);
+        if (!parsed.teams.length) {
+            setOdiImportMessage("");
+            return;
+        }
+        const next = mergeImportedODIData(data, parsed);
+        setOdiImportWarnings(next.importWarnings || parsed.warnings || []);
+        delete next.importWarnings;
+        update(next);
+        setOdiImportMessage(`Imported ${parsed.teams.length} ODI team${parsed.teams.length === 1 ? "" : "s"} and ${parsed.teams.reduce((n, t) => n + t.players.length, 0)} ODI players. T20 data was not changed.`);
     };
     const addPlayer = () => {
         if (!draft.name.trim())
@@ -883,11 +1071,11 @@ function PlayersTab({ data, update }) {
                 " Player Pool"),
             React.createElement("span", { style: eyebrow },
                 data.players.length,
-                " registered")),
+                " T20 players registered")),
         React.createElement("div", { style: { background: C.panelAlt, border: `1px solid ${C.lineSoft}`, borderRadius: 10, padding: 14, marginBottom: 16 } },
             React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 4 } }, "IMPORT WHOLE TEAM + PLAYER STATS"),
             React.createElement("div", { style: { fontSize: 11, color: C.textDim, lineHeight: 1.55, marginBottom: 9 } },
-                "Paste complete team blocks with player stats. The host imports the whole team, batting order, WK/C labels and the ",
+                "Paste complete T20 team blocks with player stats. The host imports the whole team, batting order, WK/C labels and the ",
                 React.createElement("b", null, "ROTATION LOCK"),
                 " automatically. You can also supply ",
                 React.createElement("b", null, "HS - highest score"),
@@ -909,6 +1097,18 @@ function PlayersTab({ data, update }) {
                     "\u2022 +",
                     importWarnings.length - 12,
                     " more warnings"))),
+        React.createElement("div", { style: { background: C.panelAlt, border: `1px solid ${C.lineSoft}`, borderRadius: 10, padding: 14, marginBottom: 16 } },
+            React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: C.accent, marginBottom: 4 } }, "ODI-ONLY TEAM + PLAYER IMPORT"),
+            React.createElement("div", { style: { fontSize: 11, color: C.textDim, lineHeight: 1.55, marginBottom: 9 } },
+                "This separate importer is only for ODI. It accepts 50-over bowling rotations (maximum 10 overs per bowler, no consecutive overs). It does not write to the T20 player pool, T20 XI order or T20 rotation fields."),
+            React.createElement("textarea", { value: odiBulkText, onChange: (e) => setOdiBulkText(e.target.value), placeholder: '[RR] PLAYING XI\n\n1. Player name ( WK ) ( C )\n   Bat Avg - 45.00 | SR - 95.00\n...\n\n[RR] BOWLING ROTATION |\n#10 Bowler Name: 1, 3, 5, ...\n...\n\n[MI] PLAYING XI\n...\n\n[MI] BOWLING ROTATION |\n...', style: { ...input, minHeight: 180, resize: "vertical", lineHeight: 1.45, fontFamily: mono, fontSize: 11 } }),
+            React.createElement("div", { style: { display: "flex", gap: 8, alignItems: "center", marginTop: 9, flexWrap: "wrap" } },
+                React.createElement("button", { onClick: importODIPlayingXIs, disabled: !odiBulkText.trim(), style: { ...btnPrimary, opacity: odiBulkText.trim() ? 1 : 0.4 } }, "IMPORT ODI TEAMS + STATS"),
+                React.createElement("button", { onClick: () => { setOdiBulkText(""); setOdiImportMessage(""); setOdiImportWarnings([]); }, style: btn }, "Clear ODI import"),
+                odiImportMessage && React.createElement("span", { style: { fontSize: 11, color: C.accent2 } }, odiImportMessage)),
+            odiImportWarnings.length > 0 && React.createElement("div", { style: { marginTop: 9, padding: 9, borderRadius: 7, background: "rgba(212,115,94,0.08)", border: "1px solid #3D2621", color: C.textDim, fontSize: 10.5, lineHeight: 1.5 } },
+                odiImportWarnings.slice(0, 12).map((w, i) => React.createElement("div", { key: i }, "• ", w)),
+                odiImportWarnings.length > 12 && React.createElement("div", null, "• +", odiImportWarnings.length - 12, " more warnings"))),
         React.createElement("div", { style: { fontSize: 10.5, color: C.textFaint, marginBottom: 8 } }, "ADD SINGLE PLAYER + STATS"),
         React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1.35fr 0.65fr 0.65fr 0.65fr 0.65fr 0.65fr 0.65fr 0.85fr auto", gap: 6, marginBottom: 16, alignItems: "center", padding: 13, background: C.panelAlt, borderRadius: 9, border: `1px solid ${C.lineSoft}` } },
             React.createElement("input", { placeholder: "Player name", style: input, value: draft.name, onChange: (e) => setDraft({ ...draft, name: e.target.value }) }),
@@ -1456,7 +1656,6 @@ const ODI_PHASES = [
  {from:11,to:40,v:[0,-1.5,3,-1,-0.5]},
  {from:41,to:50,v:[1,-2.5,-2,1,2.5]}
 ];
-const ODI_NEW_BATSMAN = [1,2,-1.5,-0.5,-1];
 function odiVec(a){return {wicket:a[0],dot:a[1],rotate:a[2],four:a[3],six:a[4]};}
 function odiClassifyBatter(avg,sr){
   if(!Number.isFinite(avg)||!Number.isFinite(sr)||avg<0||sr<0) throw new Error('ODI batting Average and Strike Rate must be valid non-negative numbers.');
@@ -1503,12 +1702,29 @@ function odiAdjustedPlayer(p,pitch){
   return {...p,odiBase:{avg:baseAvg,sr:baseSR},odiAdjusted:adj,odiBatting:batting,odiBowling:bowling};
 }
 function odiNormalize(v){const vals=['wicket','dot','rotate','four','six'].map(k=>Math.max(0,v[k]));const sum=vals.reduce((a,b)=>a+b,0);if(!(sum>0))throw new Error('ODI probability distribution is invalid.');return odiVec(vals.map(x=>x*100/sum));}
-function odiBlend(bat,bowl,over,isNew){const keys=['wicket','dot','rotate','four','six'];const phase=ODI_PHASES.find(p=>over>=p.from&&over<=p.to).v;const v={};keys.forEach((k,i)=>v[k]=(bat[k]+bowl[k])/2+phase[i]+(isNew?ODI_NEW_BATSMAN[i]:0));return odiNormalize(v);}
-function odiRng(seed){let a=(Number(seed)>>>0)||1;return ()=>{a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};}
+function odiBlend(bat,bowl,over){const keys=['wicket','dot','rotate','four','six'];const phase=ODI_PHASES.find(p=>over>=p.from&&over<=p.to).v;const v={};keys.forEach((k,i)=>v[k]=(bat[k]+bowl[k])/2+phase[i]);return odiNormalize(v);}
+function odiRng(seed){let a=Number(seed)>>>0;return ()=>{a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};}
 function odiResolve(v,rng){const x=rng()*100;let c=v.wicket;if(x<c)return 'W';c+=v.dot;if(x<c)return '0';c+=v.rotate;if(x<c)return 'R';c+=v.four;if(x<c)return '4';return '6';}
 function odiDefaultRotation(bowlers){if(bowlers.length<5)throw new Error('ODI requires at least five bowling options.');const chosen=bowlers.slice(0,5);const r={};for(let o=1;o<=50;o++)r[o]=chosen[(o-1)%5].id;return r;}
-function odiValidateRotation(rotation,bowlers){const ids=new Set(bowlers.map(b=>b.id)),counts={};let prev=null;for(let o=1;o<=50;o++){const id=rotation[o];if(!id||!ids.has(id))throw new Error(`ODI bowling rotation: over ${o} has no valid bowler.`);if(id===prev)throw new Error(`ODI bowling rotation: ${bowlers.find(b=>b.id===id)?.name||id} cannot bowl consecutive overs (over ${o}).`);counts[id]=(counts[id]||0)+1;if(counts[id]>10)throw new Error(`ODI bowling rotation: ${bowlers.find(b=>b.id===id)?.name||id} exceeds 10 overs.`);prev=id;}return true;}
-function odiSimulateInnings(battingXI,bowlingXI,rotation,pitch,seed,target,newBatterModifier){
+function odiInitialRotation(saved,bowlers){if(saved)return {...saved};return bowlers.length>=5?odiDefaultRotation(bowlers):{};}
+function odiValidateRotation(rotation,bowlers){
+  if(!Array.isArray(bowlers)||bowlers.length<5)throw new Error('Each ODI XI needs at least five bowling options with valid bowling statistics.');
+  if(!rotation||typeof rotation!=='object'||Array.isArray(rotation))throw new Error('ODI bowling rotation is missing. Assign a bowler to every over from 1 to 50.');
+  const keys=Object.keys(rotation),expected=new Set(Array.from({length:50},(_,i)=>String(i+1)));
+  if(keys.length!==50||keys.some(k=>!expected.has(k)))throw new Error(`ODI bowling rotation must contain exactly 50 assignments (overs 1–50); found ${keys.length}. No automatic replacement will be made.`);
+  const ids=new Set(bowlers.map(b=>b.id)),counts={};let prev=null;
+  for(let o=1;o<=50;o++){
+    const id=rotation[o];
+    if(!id||!ids.has(id))throw new Error(`ODI bowling rotation: over ${o} has no valid bowler from the selected XI.`);
+    if(id===prev)throw new Error(`ODI bowling rotation: ${bowlers.find(b=>b.id===id)?.name||id} cannot bowl consecutive overs (over ${o}).`);
+    counts[id]=(counts[id]||0)+1;
+    if(counts[id]>10)throw new Error(`ODI bowling rotation: ${bowlers.find(b=>b.id===id)?.name||id} exceeds 10 assigned overs.`);
+    prev=id;
+  }
+  if(Object.keys(counts).length<5)throw new Error('ODI bowling rotation must use at least five bowlers.');
+  return true;
+}
+function odiSimulateInnings(battingXI,bowlingXI,rotation,pitch,seed,target){
   const rng=odiRng(seed),batters=battingXI.map(p=>({...p,odiRuns:0,odiBalls:0,odi4:0,odi6:0,odiOut:false,odiHowOut:'not out'}));
   const bowlers=bowlingXI.map(p=>({...p,odiBalls:0,odiRuns:0,odiWkts:0,odiMaidens:0}));const bmap=Object.fromEntries(bowlers.map(b=>[b.id,b]));
   let striker=0,non=1,next=2,runs=0,wkts=0,legal=0,overRuns=0,overWickets=0,partnership=0,partnershipBalls=0;const fow=[],partnerships=[],deliveries=[],battingOrderIds=batters.map(p=>p.id);
@@ -1516,63 +1732,84 @@ function odiSimulateInnings(battingXI,bowlingXI,rotation,pitch,seed,target,newBa
   while(legal<300&&wkts<10&&(target==null||runs<target)){
     const over=Math.floor(legal/6)+1,ball=legal%6+1,bowler=bmap[rotation[over]],batter=batters[striker];
     if(!bowler||!batter)throw new Error('ODI innings state is invalid: missing batter or scheduled bowler.');
-    const probs=odiBlend(batter.odiBatting.prob,bowler.odiBowling.tier.prob,over,newBatterModifier&&batter.odiBalls<10);
+    const probs=odiBlend(batter.odiBatting.prob,bowler.odiBowling.tier.prob,over);
     const outcome=odiResolve(probs,rng);let scored=0,isWicket=false;
     batter.odiBalls++;bowler.odiBalls++;legal++;
-    if(outcome==='W'){isWicket=true;wkts++;bowler.odiWkts++;batter.odiOut=true;batter.odiHowOut=`b ${bowler.name}`;fow.push({wicket:wkts,runs:runs,score:`${runs}/${wkts}`,player:batter.name,batter:batter.name,over:`${Math.floor(legal/6)}.${legal%6}`});partnerships.push({runs:partnership,balls:partnershipBalls,wicket:wkts});partnership=0;partnershipBalls=0;}
+    if(outcome==='W'){isWicket=true;wkts++;bowler.odiWkts++;batter.odiOut=true;batter.odiHowOut=`b ${bowler.name}`;fow.push({wicket:wkts,runs:runs,score:`${runs}/${wkts}`,player:batter.name,batter:batter.name,over:`${Math.floor(legal/6)}.${legal%6}`});}
     else if(outcome==='0'){}
     else if(outcome==='R'){const q=rng();scored=q<.78?1:q<.97?2:3;}
     else if(outcome==='4'){scored=4;batter.odi4++;}
     else if(outcome==='6'){scored=6;batter.odi6++;}
     runs+=scored;overRuns+=scored;bowler.odiRuns+=scored;batter.odiRuns+=scored;partnership+=scored;partnershipBalls++;
+    if(isWicket){partnerships.push({runs:partnership,balls:partnershipBalls,wicket:wkts,batters:[batters[striker].name,batters[non].name]});partnership=0;partnershipBalls=0;}
     deliveries.push({over,ball,bowlerId:bowler.id,bowler:bowler.name,batterId:batter.id,batter:batter.name,battingPosition:striker+1,outcome,runs:scored,isWicket,probabilities:probs});
     if(outcome==='R'&&(scored===1||scored===3))swap();
     if(isWicket&&wkts<10){if(next>=batters.length)throw new Error('ODI batting order exhausted before 10 wickets.');striker=next++;}
     if(isWicket)overWickets++;
     if(legal%6===0){if(overRuns===0&&overWickets===0)bowler.odiMaidens++;overRuns=0;overWickets=0;swap();}
   }
-  if(partnershipBalls>0||partnership>0)partnerships.push({runs:partnership,balls:partnershipBalls,wicket:wkts+1});
+  if(partnershipBalls>0||partnership>0)partnerships.push({runs:partnership,balls:partnershipBalls,wicket:wkts+1,batters:[batters[striker].name,batters[non].name]});
   const balls=legal,overs=`${Math.floor(balls/6)}.${balls%6}`;
   const battingCard=batters.map((b,i)=>({id:b.id,name:b.name,runs:b.odiRuns,balls:b.odiBalls,fours:b.odi4,sixes:b.odi6,sr:b.odiBalls?(b.odiRuns/b.odiBalls*100).toFixed(2):'0.00',out:b.odiOut,howOut:b.odiHowOut,didNotBat:i>=next&&b.odiBalls===0}));
   const bowlingCard=bowlers.map(b=>{const bowledOvers=[...new Set(deliveries.filter(d=>d.bowlerId===b.id).map(d=>d.over))];return {id:b.id,name:b.name,balls:b.odiBalls,overs:`${Math.floor(b.odiBalls/6)}.${b.odiBalls%6}`,overNumbers:bowledOvers,maidens:b.odiMaidens,runs:b.odiRuns,wkts:b.odiWkts,econ:b.odiBalls?(b.odiRuns/(b.odiBalls/6)).toFixed(2):'0.00'};});
   return {totalRuns:runs,totalWkts:wkts,balls,overs,allOut:wkts===10,battingCard,bowlingCard,fallOfWickets:fow,partnerships,deliveries,battingOrderIds,extras:0};
 }
 function odiAuditInnings(innings,rotation){
-  const deliveries=innings.deliveries||[], order=innings.battingOrderIds||[];
-  if(order.length!==11)return {passed:false,reason:'Batting-order audit has no complete locked XI.'};
-  if((innings.battingCard||[]).length!==11||innings.battingCard.some((b,i)=>b.id!==order[i]))return {passed:false,reason:'Batting card does not preserve the submitted XI order.'};
-  if(deliveries.length!==innings.balls)return {passed:false,reason:'Delivery history length does not match legal balls faced.'};
-  let striker=0,non=1,next=2,expectedLegal=0,previousBowler=null;
-  const actualOverBowler={},bowlerBalls={},bowlerWickets={},bowlerRuns={},batterBalls={},batterRuns={},batterFours={},batterSixes={},batterWickets={};
+  const deliveries=innings.deliveries||[],order=innings.battingOrderIds||[],card=innings.battingCard||[],bowlCard=innings.bowlingCard||[];
+  if(order.length!==11||new Set(order).size!==11)return {passed:false,reason:'Batting-order audit requires 11 unique players in the locked XI.'};
+  if(card.length!==11||card.some((b,i)=>b.id!==order[i]))return {passed:false,reason:'Batting card does not preserve the submitted XI order.'};
+  if(!Number.isInteger(innings.balls)||innings.balls<1||deliveries.length!==innings.balls)return {passed:false,reason:'Delivery history length does not match legal balls faced.'};
+  try{odiValidateRotation(rotation,bowlCard);}catch(e){return {passed:false,reason:e.message};}
+  let striker=0,non=1,next=2,expectedLegal=0,totalRuns=0,totalWickets=0,previousBowler=null;
+  const actualOverBowler={},bowlerBalls={},bowlerWickets={},bowlerRuns={},bowlerMaidens={},bowlerOvers={},batterBalls={},batterRuns={},batterFours={},batterSixes={},batterWickets={};
+  const overTotals={};
   for(const d of deliveries){
-    const expectedOver=Math.floor(expectedLegal/6)+1, expectedBall=expectedLegal%6+1;
+    const expectedOver=Math.floor(expectedLegal/6)+1,expectedBall=expectedLegal%6+1;
     if(d.over!==expectedOver||d.ball!==expectedBall)return {passed:false,reason:`Delivery sequence is broken at over ${expectedOver}, ball ${expectedBall}.`};
     const expectedBatter=order[striker];
     if(d.batterId!==expectedBatter||d.battingPosition!==striker+1)return {passed:false,reason:`Batting order/strike mismatch at over ${d.over}.${d.ball}: expected position ${striker+1} (${expectedBatter}), found ${d.batterId}.`};
-    batterBalls[d.batterId]=(batterBalls[d.batterId]||0)+1;batterRuns[d.batterId]=(batterRuns[d.batterId]||0)+d.runs;if(d.outcome==='4')batterFours[d.batterId]=(batterFours[d.batterId]||0)+1;if(d.outcome==='6')batterSixes[d.batterId]=(batterSixes[d.batterId]||0)+1;
-    if(d.bowlerId!==rotation[d.over])return {passed:false,reason:`Over ${d.over} was not bowled by its scheduled player.`};
+    if(d.bowlerId!==rotation[d.over])return {passed:false,reason:`Over ${d.over} was bowled by ${d.bowler||d.bowlerId}, not its saved assignment.`};
     if(actualOverBowler[d.over]&&actualOverBowler[d.over]!==d.bowlerId)return {passed:false,reason:`Over ${d.over} contains more than one bowler.`};
-    actualOverBowler[d.over]=d.bowlerId;bowlerBalls[d.bowlerId]=(bowlerBalls[d.bowlerId]||0)+1;bowlerRuns[d.bowlerId]=(bowlerRuns[d.bowlerId]||0)+d.runs;
-    if(d.isWicket){bowlerWickets[d.bowlerId]=(bowlerWickets[d.bowlerId]||0)+1;batterWickets[d.batterId]=(batterWickets[d.batterId]||0)+1;if(next>=order.length&&innings.totalWkts<10)return {passed:false,reason:'Batting order exhausted before the innings ended.'};if(innings.totalWkts>0&&next<order.length){striker=next++;}}
+    actualOverBowler[d.over]=d.bowlerId;
+    bowlerBalls[d.bowlerId]=(bowlerBalls[d.bowlerId]||0)+1;bowlerRuns[d.bowlerId]=(bowlerRuns[d.bowlerId]||0)+d.runs;bowlerOvers[d.bowlerId]??=[];if(!bowlerOvers[d.bowlerId].includes(d.over))bowlerOvers[d.bowlerId].push(d.over);
+    batterBalls[d.batterId]=(batterBalls[d.batterId]||0)+1;batterRuns[d.batterId]=(batterRuns[d.batterId]||0)+d.runs;totalRuns+=d.runs;
+    if(d.outcome==='4')batterFours[d.batterId]=(batterFours[d.batterId]||0)+1;
+    if(d.outcome==='6')batterSixes[d.batterId]=(batterSixes[d.batterId]||0)+1;
+    if(d.isWicket){totalWickets++;bowlerWickets[d.bowlerId]=(bowlerWickets[d.bowlerId]||0)+1;batterWickets[d.batterId]=(batterWickets[d.batterId]||0)+1;if(next>=order.length&&totalWickets<10)return {passed:false,reason:'Batting order exhausted before 10 wickets.'};if(totalWickets<10)striker=next++;}
     else if(d.outcome==='R'&&(d.runs===1||d.runs===3)){const t=striker;striker=non;non=t;}
+    overTotals[d.over]??={runs:0,wickets:0,balls:0};overTotals[d.over].runs+=d.runs;overTotals[d.over].wickets+=d.isWicket?1:0;overTotals[d.over].balls++;
     expectedLegal++;
     if(expectedLegal%6===0){const t=striker;striker=non;non=t;}
   }
-  let last=null;const overNums=Object.keys(actualOverBowler).map(Number).sort((a,b)=>a-b);
-  for(const over of overNums){const id=actualOverBowler[over];if(id===last)return {passed:false,reason:`Bowler ${id} bowled consecutive overs.`};last=id;}
-  for(const [id,balls] of Object.entries(bowlerBalls))if(balls>60)return {passed:false,reason:`Bowler ${id} exceeded 10 overs.`};
-  const batterTotal=innings.battingCard.reduce((n,b)=>n+(Number(b.balls)||0),0);if(innings.balls!==batterTotal)return {passed:false,reason:'Batter ball totals do not reconcile with delivery history.'};
-  for(const b of innings.battingCard){if((b.balls||0)!==(batterBalls[b.id]||0)||(b.runs||0)!==(batterRuns[b.id]||0)||(b.fours||0)!==(batterFours[b.id]||0)||(b.sixes||0)!==(batterSixes[b.id]||0)||Number(!!b.out)!==(batterWickets[b.id]||0))return {passed:false,reason:`Batting figures for ${b.name} do not reconcile with delivery history.`};}
-  for(const b of innings.bowlingCard){if((b.balls||0)!==(bowlerBalls[b.id]||0)||(b.runs||0)!==(bowlerRuns[b.id]||0)||(b.wkts||0)!==(bowlerWickets[b.id]||0))return {passed:false,reason:`Bowling figures for ${b.name} do not reconcile with delivery history.`};}
-  const bowlerTotal=innings.bowlingCard.reduce((n,b)=>n+(Number(b.balls)||0),0);
-  if(innings.balls!==bowlerTotal)return {passed:false,reason:'Bowler ball totals do not reconcile.'};
-  if(innings.totalWkts!==innings.bowlingCard.reduce((n,b)=>n+(Number(b.wkts)||0),0)||innings.totalWkts!==deliveries.filter(d=>d.isWicket).length)return {passed:false,reason:'Wicket totals do not reconcile with delivery history.'};
-  if(innings.totalRuns!==innings.battingCard.reduce((n,b)=>n+(Number(b.runs)||0),0)||innings.totalRuns!==innings.bowlingCard.reduce((n,b)=>n+(Number(b.runs)||0),0))return {passed:false,reason:'Scorecard runs do not reconcile.'};
+  const overNums=Object.keys(actualOverBowler).map(Number).sort((a,b)=>a-b);
+  for(let i=0;i<overNums.length;i++){
+    const over=overNums[i],id=actualOverBowler[over];
+    if(i&&over!==overNums[i-1]+1)return {passed:false,reason:`Delivery history skips over ${overNums[i-1]+1}.`};
+    if(id===previousBowler)return {passed:false,reason:`Bowler ${id} bowled consecutive completed/partial overs.`};
+    previousBowler=id;
+    if(overTotals[over].balls===6&&overTotals[over].runs===0&&overTotals[over].wickets===0)bowlerMaidens[id]=(bowlerMaidens[id]||0)+1;
+  }
+  for(const [id,balls] of Object.entries(bowlerBalls))if(balls>60)return {passed:false,reason:`Bowler ${id} exceeded 10 overs in actual deliveries.`};
+  if(innings.balls!==Object.values(bowlerBalls).reduce((a,b)=>a+b,0))return {passed:false,reason:'Bowler legal-ball totals do not reconcile with delivery history.'};
+  if(innings.totalRuns!==totalRuns||innings.totalWkts!==totalWickets)return {passed:false,reason:'Innings total runs or wickets do not reconcile with delivery history.'};
+  for(const b of card){if((b.balls||0)!==(batterBalls[b.id]||0)||(b.runs||0)!==(batterRuns[b.id]||0)||(b.fours||0)!==(batterFours[b.id]||0)||(b.sixes||0)!==(batterSixes[b.id]||0)||Number(!!b.out)!==(batterWickets[b.id]||0))return {passed:false,reason:`Batting figures for ${b.name} do not reconcile with delivery history.`};}
+  for(const b of bowlCard){
+    const expectedOvers=bowlerOvers[b.id]||[];const shown=[...(b.overNumbers||[])].sort((a,c)=>a-c);
+    if((b.balls||0)!==(bowlerBalls[b.id]||0)||(b.runs||0)!==(bowlerRuns[b.id]||0)||(b.wkts||0)!==(bowlerWickets[b.id]||0))return {passed:false,reason:`Bowling figures for ${b.name} do not reconcile with delivery history.`};
+    if(shown.length!==expectedOvers.length||shown.some((v,i)=>v!==expectedOvers.sort((a,c)=>a-c)[i]))return {passed:false,reason:`Over list for ${b.name} does not match actual delivery history.`};
+    if((b.maidens||0)!==(bowlerMaidens[b.id]||0))return {passed:false,reason:`Maiden-over total for ${b.name} does not reconcile with delivery history.`};
+  }
+  if(card.reduce((n,b)=>n+(Number(b.runs)||0),0)!==innings.totalRuns||bowlCard.reduce((n,b)=>n+(Number(b.runs)||0),0)!==innings.totalRuns)return {passed:false,reason:'Batting and bowling scorecard runs do not reconcile.'};
+  if(bowlCard.reduce((n,b)=>n+(Number(b.wkts)||0),0)!==innings.totalWkts)return {passed:false,reason:'Bowling wickets do not reconcile with innings wickets.'};
+  const partnershipRuns=(innings.partnerships||[]).reduce((n,p)=>n+(Number(p.runs)||0),0),partnershipBalls=(innings.partnerships||[]).reduce((n,p)=>n+(Number(p.balls)||0),0);if(partnershipRuns!==innings.totalRuns||partnershipBalls!==innings.balls)return {passed:false,reason:'Partnership totals do not reconcile with innings runs and balls.'};
+  const finalBallWasWicket=!!deliveries[deliveries.length-1]?.isWicket;const expectedPartnerships=innings.totalWkts+(innings.balls>0&&innings.totalWkts<10&&!finalBallWasWicket?1:0);if((innings.partnerships||[]).length!==expectedPartnerships)return {passed:false,reason:'Partnership count does not match wickets and final not-out partnership.'};
   const expectedOvers=Math.ceil(innings.balls/6);
   if(overNums.length!==expectedOvers)return {passed:false,reason:'Number of overs bowled does not match the delivery history.'};
   return {passed:true,reason:'AUDIT PASSED: Batting positions and rotation locks adhered to with 0% deviation.'};
 }
-function odiPlayMatch(teamA,teamB,pitch,rotationA,rotationB,playerLookup,tossDecision,seed,newBatterModifier){
+function odiPlayMatch(teamA,teamB,pitch,rotationA,rotationB,playerLookup,tossDecision,seed){
+  if(!Number.isInteger(Number(seed))||Number(seed)<0||Number(seed)>4294967295)throw new Error('ODI seed must be an integer from 0 to 4294967295.');
+  if(!['bat','bowl'].includes(tossDecision))throw new Error('Toss winner must choose to bat or bowl.');
   const xiA=teamA.xiOrder.map(id=>playerLookup[id]),xiB=teamB.xiOrder.map(id=>playerLookup[id]);
   if(xiA.length!==11||xiB.length!==11||xiA.some(x=>!x)||xiB.some(x=>!x))throw new Error('Both ODI teams must have 11 valid players.');
   if(new Set(teamA.xiOrder).size!==11||new Set(teamB.xiOrder).size!==11)throw new Error('Duplicate player IDs are not allowed in an ODI Playing XI.');
@@ -1581,10 +1818,10 @@ function odiPlayMatch(teamA,teamB,pitch,rotationA,rotationB,playerLookup,tossDec
   odiValidateRotation(rotationA,bowlA);odiValidateRotation(rotationB,bowlB);
   const tossRng=odiRng((Number(seed)^0x51F15EED)>>>0);const tossWinner=tossRng()<0.5?teamA:teamB;const first=tossDecision==='bowl'?(tossWinner.id===teamA.id?teamB:teamA):tossWinner,second=first.id===teamA.id?teamB:teamA;
   const firstXI=first.id===teamA.id?a:b,secondXI=second.id===teamA.id?a:b;
-  const firstBowl=first.id===teamA.id?bowlB:bowlA,secondBowl=second.id===teamA.id?bowlA:bowlB;
-  const firstRot=first.id===teamA.id?rotationB:rotationA,secondRot=second.id===teamA.id?rotationA:rotationB;
-  const inn1=odiSimulateInnings(firstXI,firstBowl,firstRot,pitch,Number(seed),null,newBatterModifier);
-  const inn2=odiSimulateInnings(secondXI,secondBowl,secondRot,pitch,(Number(seed)+1)>>>0,inn1.totalRuns+1,newBatterModifier);
+  const firstBowl=first.id===teamA.id?bowlB:bowlA,secondBowl=first.id===teamA.id?bowlA:bowlB;
+  const firstRot=first.id===teamA.id?rotationB:rotationA,secondRot=first.id===teamA.id?rotationA:rotationB;
+  const inn1=odiSimulateInnings(firstXI,firstBowl,firstRot,pitch,Number(seed),null);
+  const inn2=odiSimulateInnings(secondXI,secondBowl,secondRot,pitch,(Number(seed)+1)>>>0,inn1.totalRuns+1);
   const audit1=odiAuditInnings(inn1,firstRot),audit2=odiAuditInnings(inn2,secondRot);
   if(!audit1.passed||!audit2.passed)throw new Error(`ODI audit failed: ${audit1.reason} ${audit2.reason}`);
   let winnerId=null,margin='Match tied';if(inn2.totalRuns>inn1.totalRuns){winnerId=second.id;const wickets=10-inn2.totalWkts;margin=`${wickets} wicket${wickets===1?'':'s'} (${300-inn2.balls} balls remaining)`;}else if(inn2.totalRuns<inn1.totalRuns){winnerId=first.id;margin=`${inn1.totalRuns-inn2.totalRuns} runs`;}
@@ -1594,8 +1831,8 @@ function odiPlayMatch(teamA,teamB,pitch,rotationA,rotationB,playerLookup,tossDec
   const buildVerification=(xi)=>xi.flatMap(p=>{
     const baseBat=odiClassifyBatter(p.odiBase.avg,p.odiBase.sr);
     const batMod=`Avg ${((p.odiAdjusted.avgMod-1)*100)>=0?'+':''}${((p.odiAdjusted.avgMod-1)*100).toFixed(0)}% · SR ${((p.odiAdjusted.srMod-1)*100)>=0?'+':''}${((p.odiAdjusted.srMod-1)*100).toFixed(0)}%`;
-    const rows=[{player:p.name,role:'Batting',baseStats:`SR ${p.odiBase.sr} / Avg ${p.odiBase.avg}`,pitchModifier:batMod,adjustedStats:`SR ${p.odiAdjusted.sr} / Avg ${p.odiAdjusted.avg}`,previousTier:baseBat.name,newTier:p.odiBatting.name}];
-    if(p.isBowler){const baseBowl=odiClassifyBowler(Number(p.econ),Number(p.bowlSR),Number(p.bowlAvg));rows.push({player:p.name,role:'Bowling',baseStats:`Econ ${p.econ} / SR ${p.bowlSR} / Avg ${p.bowlAvg}`,pitchModifier:p.odiBowling.factor===1?'No change':`Econ & SR × ${p.odiBowling.factor.toFixed(2)}`,adjustedStats:`Econ ${p.odiBowling.econ} / SR ${p.odiBowling.sr} / Avg ${p.odiBowling.avg}`,previousTier:baseBowl.name,newTier:p.odiBowling.tier.name});}
+    const rows=[{player:p.name,playerId:p.id,role:'Batting',baseStats:`SR ${p.odiBase.sr} / Avg ${p.odiBase.avg}`,pitchModifier:batMod,adjustedStats:`SR ${p.odiAdjusted.sr} / Avg ${p.odiAdjusted.avg}`,previousTier:baseBat.name,newTier:p.odiBatting.name}];
+    if(p.isBowler){const baseBowl=odiClassifyBowler(Number(p.econ),Number(p.bowlSR),Number(p.bowlAvg));rows.push({player:p.name,playerId:p.id,role:'Bowling',baseStats:`Econ ${p.econ} / SR ${p.bowlSR} / Avg ${p.bowlAvg}`,pitchModifier:p.odiBowling.factor===1?'No change':`Econ & SR × ${p.odiBowling.factor.toFixed(2)}`,adjustedStats:`Econ ${p.odiBowling.econ} / SR ${p.odiBowling.sr} / Avg ${p.odiBowling.avg}`,previousTier:baseBowl.name,newTier:p.odiBowling.tier.name});}
     return rows;
   });
   const verification={teamA:buildVerification(a),teamB:buildVerification(b)};
@@ -1610,11 +1847,60 @@ function odiComputePlayerRecords(matches,tournamentId=null){
   return [...map.values()].map(r=>({...r,matches:r.matches.size,average:r.outs?r.runs/r.outs:null,sr:r.balls?r.runs/r.balls*100:0,econ:r.bowlBalls?r.conceded/(r.bowlBalls/6):0,bowlSR:r.wickets?r.bowlBalls/r.wickets:null}));
 }
 function exportODIScorecardPDF(match,teamA,teamB){
-  const toVerification=(rows)=>{const out=[];for(const r of rows||[]){if(r.role==='Batting'){const m=String(r.pitchModifier||'').match(/Avg ([+-]?\d+)% · SR ([+-]?\d+)%/);const vals=String(r.baseStats).match(/SR ([\d.]+) \/ Avg ([\d.]+)/);const adj=String(r.adjustedStats).match(/SR ([\d.]+) \/ Avg ([\d.]+)/);out.push({name:r.player,batBase:{avg:Number(vals?.[2]||0),sr:Number(vals?.[1]||0)},batTier:r.newTier,batAdjusted:{avg:Number(adj?.[2]||0),sr:Number(adj?.[1]||0)}});}else{const vals=String(r.adjustedStats).match(/Econ ([\d.]+) \/ SR ([\d.]+) \/ Avg ([\d.]+)/);out.push({name:r.player,bowl:{econ:Number(vals?.[1]||0),bowlSR:Number(vals?.[2]||0),bowlAvg:Number(vals?.[3]||0),class:{archetype:r.newTier}}});}}return out;};
-  const adaptInn=(inn,teamName)=>({...inn,teamName,deliveries:(inn.deliveries||[]).map(d=>({...d,batter:d.batter,over:d.over,ball:d.ball})),bowlingCard:(inn.bowlingCard||[]).map(b=>({...b,overNumbers:b.overNumbers||[],overs:undefined}))});
-  const winnerName=match.winnerId?(match.winnerId===match.teamAId?teamA:teamB):null;
-  const adapted={...match,margin:winnerName?`${winnerName} won by ${match.margin}`:'Match tied',inn1:adaptInn(match.inn1,match.inn1TeamName||teamA),inn2:adaptInn(match.inn2,match.inn2TeamName||teamB),verification:{teamA:toVerification(match.verification?.teamA),teamB:toVerification(match.verification?.teamB)}};
-  exportScorecardPDF(adapted,teamA,teamB,match.pitch,match.pitchCategory,false,match.venueName||'Venue not specified','#1D6B47','#B34A3C','ODI');
+  const navy=[0.06,0.13,0.24],teal=[0.05,0.61,0.52],gold=[0.88,0.66,0.20],ink=[0.13,0.19,0.27],muted=[0.42,0.48,0.56],line=[0.84,0.87,0.90],pale=[0.95,0.97,0.98],white=[1,1,1];
+  const pages=[],inns=[match.inn1,match.inn2],names=[match.inn1TeamName||teamA,match.inn2TeamName||teamB];
+  const resultText=match.winnerId?`${match.winnerId===match.teamAId?teamA:teamB} won by ${match.margin}`:'Match tied';
+  const date=match.date?new Date(match.date).toLocaleDateString():'—';
+  const safe=(v)=>String(v??'—').replace(/[^\x20-\x7E]/g,' ');
+  const header=(c,pageNo)=>{
+    pdfRect(c,0,772,595,70,navy);pdfText(c,38,819,'ODI CRICKET LEAGUE - OFFICIAL MATCH SCORECARD',8,true,white);
+    pdfText(c,38,790,`${safe(teamA)}  vs  ${safe(teamB)}`,18,true,white);pdfText(c,435,819,`MATCH DATE  ${date}`,7.5,false,white);pdfText(c,435,790,'50 OVERS · ODI',8,true,white);
+    pdfLine(c,38,760,557,760,teal,2);pdfText(c,38,744,`PITCH: ${safe(match.pitch)} (${safe(match.pitchCategory)})`,8,true,ink);
+    pdfText(c,270,744,`TOSS: ${safe(match.toss?.summary||'—')}`.slice(0,56),7.2,false,ink);pdfText(c,38,730,`VENUE: ${safe(match.venueName||'Not specified')}`.slice(0,76),7.2,false,muted);
+    pdfText(c,38,18,`ODI Match Scorecard - ${safe(teamA)} vs ${safe(teamB)}`,7,false,muted);pdfText(c,520,18,`Page ${pageNo} of 4`,7,false,muted);pdfLine(c,38,28,557,28,line,.6);
+  };
+  const section=(c,y,label,right='')=>{pdfRect(c,38,y-17,519,20,navy);pdfRect(c,38,y-17,5,20,gold);pdfText(c,51,y-10,label,9,true,white);if(right)pdfText(c,420,y-10,right,8,true,white);return y-30;};
+  const tableHead=(c,y,cols)=>{let x=42;cols.forEach(col=>{pdfText(c,x,y,col[0],col[2]||7,true,teal);x+=col[1];});pdfLine(c,40,y-5,555,y-5,teal,.8);return y-17;};
+  const phase=(inn,from,to)=>{const ds=(inn.deliveries||[]).filter(d=>d.over>=from&&d.over<=to);return {runs:ds.reduce((a,d)=>a+(Number(d.runs)||0),0),wkts:ds.filter(d=>d.isWicket).length,balls:ds.length,rr:ds.length?(ds.reduce((a,d)=>a+(Number(d.runs)||0),0)/(ds.length/6)):0};};
+  const partnerships=(inn)=>(inn.partnerships||[]).map((p,i)=>({wicket:p.wicket||i+1,batter:(p.batters||[]).join(' & ')||'—',runs:p.runs||0,balls:p.balls||0}));
+  const drawInningsPage=(inn,teamName,pageNo)=>{
+    const c=[];header(c,pageNo);let y=716;
+    pdfRect(c,38,y-48,519,42,[0.97,0.98,0.99],line,.7);pdfText(c,50,y-20,`${safe(teamName)} · ${inn.totalRuns}/${inn.totalWkts}`,15,true,teal);pdfText(c,365,y-18,`${inn.overs} OVERS  ·  RR ${cricketRR(inn.totalRuns,inn.balls)}`,8,true,ink);pdfText(c,50,y-37,`RESULT: ${resultText}`,8,true,ink);y-=65;
+    y=section(c,y,'BATTING SCORECARD',`${inn.totalRuns}/${inn.totalWkts} (${inn.overs} ov)`);
+    y=tableHead(c,y,[['BATTER',150],['DISMISSAL',155],['R',34],['B',34],['4s',32],['6s',32],['SR',60]]);
+    for(const b of inn.battingCard){if(y<420)break;let x=42;const vals=[b.name,b.didNotBat?'did not bat':(b.out?b.howOut:'not out'),b.runs,b.balls,b.fours,b.sixes,b.sr];[150,155,34,34,32,32,60].forEach((w,i)=>{pdfText(c,x,y,safe(vals[i]).slice(0,i===1?29:23),i===0?7.3:7,false,ink);x+=w;});pdfLine(c,40,y-5,555,y-5,line,.35);y-=16;}
+    y-=3;pdfRect(c,40,y-17,515,17,[0.91,0.97,0.95]);pdfText(c,46,y-11,'EXTRAS  0',7,true,ink);pdfText(c,350,y-11,`TOTAL  ${inn.totalRuns}/${inn.totalWkts} (${inn.overs} ov)`,7.5,true,ink);y-=30;
+    pdfText(c,42,y,`DID NOT BAT: ${inn.battingCard.filter(b=>b.didNotBat).map(b=>safe(b.name)).join(', ')||'—'}`,6.8,false,muted);y-=14;
+    pdfText(c,42,y,`FALL OF WICKETS: ${(inn.fallOfWickets||[]).map(f=>`${f.wicket}-${f.score} (${safe(f.batter)}, ${f.over})`).join(' · ')||'—'}`.slice(0,125),6.5,false,muted);y-=22;
+    y=section(c,y,'BOWLING FIGURES · COMPLETE OVER ASSIGNMENTS');
+    y=tableHead(c,y,[['BOWLER',112],['O',27],['M',27],['R',29],['W',27],['ECON',42],['0s',28],['WD',27],['NB',27],['OVERS BOWLED',160]]);
+    for(const b of inn.bowlingCard){if(y<62)break;const dots=(inn.deliveries||[]).filter(d=>d.bowlerId===b.id&&d.outcome==='0').length;const overList=(b.overNumbers||[]).join(', ')||'—';let x=42;const vals=[b.name,b.overs,b.maidens,b.runs,b.wkts,b.econ,dots,0,0,overList];[112,27,27,29,27,42,28,27,27,160].forEach((w,i)=>{pdfText(c,x,y,safe(vals[i]).slice(0,i===9?52:18),i===0?6.7:6.4,false,ink);x+=w;});pdfLine(c,40,y-5,555,y-5,line,.35);y-=14;}
+    pages.push(c);
+  };
+  drawInningsPage(inns[0],names[0],1);drawInningsPage(inns[1],names[1],2);
+  {
+    const c=[];header(c,3);let y=716;y=section(c,y,'PHASE-WISE BREAKDOWN');y=tableHead(c,y,[['PHASE',90],['OVERS',55],[`${safe(names[0])} R/W`,90],[`${safe(names[1])} R/W`,90],['RR A',65],['RR B',65]]);
+    const phases=[['POWERPLAY',1,10],['MIDDLE',11,40],['DEATH',41,50]];for(const [label,a,b] of phases){const x=phase(inns[0],a,b),z=phase(inns[1],a,b);let xx=42;const vals=[label,`${a}-${b}`,`${x.runs}/${x.wkts}`,`${z.runs}/${z.wkts}`,x.rr.toFixed(2),z.rr.toFixed(2)];[90,55,90,90,65,65].forEach((w,i)=>{pdfText(c,xx,y,safe(vals[i]),7,false,ink);xx+=w;});pdfLine(c,40,y-5,555,y-5,line,.35);y-=18;}
+    y-=10;y=section(c,y,'KEY PARTNERSHIPS');
+    const pA=partnerships(inns[0]),pB=partnerships(inns[1]);
+    const drawPartnershipColumn=(x,top,width,label,rows)=>{pdfText(c,x,top,label,7.2,true,teal);pdfLine(c,x,top-5,x+width,top-5,teal,.7);let yy=top-17;rows.forEach(p=>{pdfText(c,x,yy,`W${p.wicket}`,6.3,true,muted);pdfText(c,x+25,yy,safe(p.batter).slice(0,29),6.2,false,ink);pdfText(c,x+185,yy,`${p.runs} (${p.balls})`,6.2,true,ink);pdfLine(c,x,yy-4,x+width,yy-4,line,.3);yy-=13;});};
+    drawPartnershipColumn(42,y,245,`1ST INNINGS - ${safe(names[0])}`,pA);drawPartnershipColumn(310,y,245,`2ND INNINGS - ${safe(names[1])}`,pB);
+    y-=Math.max(pA.length,pB.length)*13+34;y=section(c,y,'RUN PROGRESSION - CUMULATIVE RUNS BY OVER');
+    const gx=70,gy=235,gw=455,gh=135;pdfRect(c,gx,gy,gw,gh,null,line,.7);
+    const maxRuns=Math.max(60,...inns.flatMap(inn=>{let sum=0;const a=[];for(let o=1;o<=50;o++){sum+=(inn.deliveries||[]).filter(d=>d.over===o).reduce((v,d)=>v+d.runs,0);a.push(sum);}return a;}));
+    for(let k=0;k<=4;k++){const yy=gy+k*gh/4;pdfLine(c,gx,yy,gx+gw,yy,line,.35);pdfText(c,42,yy-2,String(Math.round(k*maxRuns/4)),6,false,muted);}for(let k=0;k<=10;k++){const xx=gx+k*gw/10;pdfLine(c,xx,gy,xx,gy+gh,line,.25);pdfText(c,xx-4,gy-13,String(k*5),6,false,muted);}
+    inns.forEach((inn,idx)=>{let sum=0,prev=null;for(let o=1;o<=50;o++){sum+=(inn.deliveries||[]).filter(d=>d.over===o).reduce((v,d)=>v+d.runs,0);const pt=[gx+(o/50)*gw,gy+(sum/maxRuns)*gh];if(prev)pdfLine(c,prev[0],prev[1],pt[0],pt[1],idx===0?teal:gold,1.8);prev=pt;}});
+    pdfText(c,70,gy+gh+11,`${safe(names[0])} - teal`,6.8,true,teal);pdfText(c,250,gy+gh+11,`${safe(names[1])} - gold`,6.8,true,gold);
+    y=section(c,190,'MATCH NOTES');pdfText(c,45,160,`Toss: ${safe(match.toss?.summary||'—')}`,7.2,false,ink);pdfText(c,45,145,`Player of the Match: ${safe(match.playerOfMatch?.name||'No award for a tie')}`,7.2,false,ink);pdfText(c,45,130,`Result: ${safe(resultText)}`,7.2,false,ink);pdfText(c,45,115,`Seed: ${safe(match.seed)} | Pitch: ${safe(match.pitch)} | Audit: ${safe(match.rotationAudit)}`.slice(0,120),6.4,false,muted);
+    pages.push(c);
+  }
+  {
+    const c=[];header(c,4);let y=716;y=section(c,y,'PLAYER TIER ANALYSIS · TEAM A',safe(teamA));
+    const drawTierTeam=(label,rows)=>{y=tableHead(c,y,[['PLAYER',115],['ROLE',50],['BAT AVG/SR',85],['BOWL ECON/AVG/SR',130],['ASSIGNED TIER',125]]);const grouped=new Map();for(const r of rows||[]){const playerKey=r.playerId||r.player;if(!grouped.has(playerKey))grouped.set(playerKey,{name:r.player});const q=grouped.get(playerKey);if(r.role==='Batting'){const m=String(r.adjustedStats||'').match(/SR ([\d.]+) \/ Avg ([\d.]+)/);q.bat=m?`${m[2]}/${m[1]}`:'—';q.batTier=r.newTier;}else{const m=String(r.adjustedStats||'').match(/Econ ([\d.]+) \/ SR ([\d.]+) \/ Avg ([\d.]+)/);q.bowl=m?`${m[1]}/${m[3]}/${m[2]}`:'—';q.bowlTier=r.newTier;}}for(const [playerKey,q] of grouped){if(y<65)break;let x=42;const vals=[q.name,q.bowl?'All-rounder':(q.bat?'Batter':'Bowler'),q.bat||'—',q.bowl||'—',[q.batTier,q.bowlTier].filter(Boolean).join(' / ')||'—'];[115,50,85,130,125].forEach((w,i)=>{pdfText(c,x,y,safe(vals[i]).slice(0,35),6.5,false,ink);x+=w;});pdfLine(c,40,y-5,555,y-5,line,.35);y-=14;}};
+    drawTierTeam('TEAM A',match.verification?.teamA);y-=12;y=section(c,y,'PLAYER TIER ANALYSIS · TEAM B',safe(teamB));drawTierTeam('TEAM B',match.verification?.teamB);
+    y-=10;pdfText(c,42,Math.max(48,y),'Tier classifications shown are the pitch-adjusted archetypes used by this ODI simulation.',6.8,false,muted);pages.push(c);
+  }
+  downloadBlob(makeScorecardPDF(pages),`${String(teamA).replace(/[^a-z0-9]+/gi,'-')}-vs-${String(teamB).replace(/[^a-z0-9]+/gi,'-')}-ODI-scorecard.pdf`);
 }
 function odiLatestFixtureMatch(matches,fixtureId){return (matches||[]).filter(m=>m.odiFixtureId===fixtureId).sort((a,b)=>new Date(b.date)-new Date(a.date))[0]||null;}
 function odiAdvanceTournament(tournament,matches,teams){
@@ -1652,11 +1938,11 @@ function odiAdvanceTournament(tournament,matches,teams){
 }
 function ODIPlayTab({data,update}) {
   const h=React.createElement;
-  const teams=data.teams.filter(t=>(t.xiOrder||[]).length===11);
-  const lookup=Object.fromEntries(data.players.map(p=>[p.id,p]));
+  const teams=data.teams.filter(t=>(t.xiOrder||[]).length===11||(t.odiHomeXI||[]).length===11||(t.odiAwayXI||[]).length===11);
+  const lookup=Object.fromEntries([...(data.players||[]),...(data.odiPlayers||[])].map(p=>[p.id,p]));
   const [aId,setA]=useState(''),[bId,setB]=useState(''),[pitch,setPitch]=useState('Standard Deck');
   const [tossDecision,setTossDecision]=useState('bat'),[seed,setSeed]=useState(String(Math.floor(Math.random()*2147483646)+1));
-  const [newMod,setNewMod]=useState(false),[rotationA,setRotationA]=useState({}),[rotationB,setRotationB]=useState({});
+  const [rotationA,setRotationA]=useState({}),[rotationB,setRotationB]=useState({});
   const [result,setResult]=useState(null),[tName,setTName]=useState(''),[tTeams,setTTeams]=useState([]),[tFormat,setTFormat]=useState('round-robin');
   const [homeXIOverride,setHomeXIOverride]=useState([]),[awayXIOverride,setAwayXIOverride]=useState([]),[venueName,setVenueName]=useState(''),[historySearch,setHistorySearch]=useState('');
   const [openTournament,setOpenTournament]=useState(''),[fixtureId,setFixtureId]=useState('');
@@ -1666,8 +1952,8 @@ function ODIPlayTab({data,update}) {
   const activeHomeXI=homeXIOverride.length?homeXIOverride:(A?.odiHomeXI||A?.xiOrder||[]);const activeAwayXI=awayXIOverride.length?awayXIOverride:(B?.odiAwayXI||B?.xiOrder||[]);
   const bowlA=A?activeHomeXI.map(id=>lookup[id]).filter(p=>p&&p.isBowler):[];
   const bowlB=B?activeAwayXI.map(id=>lookup[id]).filter(p=>p&&p.isBowler):[];
-  useEffect(()=>{try{const f=activeTournament?.fixtures?.find(x=>x.id===fixtureId)||activeTournament?.playoffFixtures?.find(x=>x.id===fixtureId);const saved=f?.homeRotation||A?.odiBowlingRotation;if(A&&saved){odiValidateRotation(saved,bowlA);setRotationA(saved);}else setRotationA(A?odiDefaultRotation(bowlA):{});}catch(e){try{setRotationA(A?odiDefaultRotation(bowlA):{});}catch(_){setRotationA({});}}},[aId,fixtureId,openTournament,homeXIOverride]);
-  useEffect(()=>{try{const f=activeTournament?.fixtures?.find(x=>x.id===fixtureId)||activeTournament?.playoffFixtures?.find(x=>x.id===fixtureId);const saved=f?.awayRotation||B?.odiBowlingRotation;if(B&&saved){odiValidateRotation(saved,bowlB);setRotationB(saved);}else setRotationB(B?odiDefaultRotation(bowlB):{});}catch(e){try{setRotationB(B?odiDefaultRotation(bowlB):{});}catch(_){setRotationB({});}}},[bId,fixtureId,openTournament,awayXIOverride]);
+  useEffect(()=>{const f=activeTournament?.fixtures?.find(x=>x.id===fixtureId)||activeTournament?.playoffFixtures?.find(x=>x.id===fixtureId);const saved=f?.homeRotation||A?.odiBowlingRotation;setRotationA(A?odiInitialRotation(saved,bowlA):{});},[aId,fixtureId,openTournament,homeXIOverride]);
+  useEffect(()=>{const f=activeTournament?.fixtures?.find(x=>x.id===fixtureId)||activeTournament?.playoffFixtures?.find(x=>x.id===fixtureId);const saved=f?.awayRotation||B?.odiBowlingRotation;setRotationB(B?odiInitialRotation(saved,bowlB):{});},[bId,fixtureId,openTournament,awayXIOverride]);
   const standings=activeTournament?(activeTournament.groups?[]:odiComputeStandings(activeTournament,matches,data.teams)):[];
   const groupStandings=activeTournament?.groups?['A','B'].map(g=>{const ids=activeTournament.groups[g]||[],fx=(activeTournament.fixtures||[]).filter(f=>ids.includes(f.teamAId)&&ids.includes(f.teamBId));return {group:g,rows:odiComputeStandings({...activeTournament,teamIds:ids,fixtures:fx},matches,data.teams)};}):[];
   const playerRecords=odiComputePlayerRecords(matches,activeTournament?.id||null);
@@ -1689,8 +1975,9 @@ function ODIPlayTab({data,update}) {
       if(!A||!B||A.id===B.id)throw new Error('Select two different teams.');
       const s=Number(seed);if(!Number.isInteger(s)||s<0||s>4294967295)throw new Error('Seed must be an integer from 0 to 4294967295.');
       const matchA={...A,xiOrder:activeHomeXI},matchB={...B,xiOrder:activeAwayXI};
-      const effRotationA=Object.keys(rotationA).length===50?rotationA:odiDefaultRotation(bowlA),effRotationB=Object.keys(rotationB).length===50?rotationB:odiDefaultRotation(bowlB);
-      const r=odiPlayMatch(matchA,matchB,pitch,effRotationA,effRotationB,lookup,tossDecision,s,newMod);
+      odiValidateRotation(rotationA,bowlA);odiValidateRotation(rotationB,bowlB);
+      const effRotationA={...rotationA},effRotationB={...rotationB};
+      const r=odiPlayMatch(matchA,matchB,pitch,effRotationA,effRotationB,lookup,tossDecision,s);
       const fixture=activeTournament?.fixtures?.find(f=>f.id===fixtureId)||activeTournament?.playoffFixtures?.find(f=>f.id===fixtureId);
       const record={...r,id:nid('odim'),date:new Date().toISOString(),teamAName:A.name,teamBName:B.name,inn1TeamName:r.inn1TeamId===A.id?A.name:B.name,inn2TeamName:r.inn2TeamId===A.id?A.name:B.name,odiTournamentId:openTournament||null,odiFixtureId:fixtureId||null,homeXI:[...activeHomeXI],awayXI:[...activeAwayXI],homeRotation:{...effRotationA},awayRotation:{...effRotationB},venueName:venueName||fixture?.venueName||A.groundName||B.groundName||'Venue not specified'};
       const nextMatches=[record,...matches.filter(m=>!(fixtureId&&m.odiFixtureId===fixtureId))];
@@ -1710,14 +1997,14 @@ function ODIPlayTab({data,update}) {
   };
   const chooseFixture=(f)=>{
     const homeId=f.homeTeamId||f.teamAId,awayId=f.awayTeamId||f.teamBId;const home=teams.find(t=>t.id===homeId),away=teams.find(t=>t.id===awayId);
-    setA(homeId);setB(awayId);setFixtureId(f.id);setResult(null);setPitch(f.pitch||'Standard Deck');setVenueName(f.venueName||home?.groundName||'');
+    setA(homeId);setB(awayId);setFixtureId(f.id);setResult(null);setPitch(f.pitch||'Standard Deck');setVenueName(f.venueName||home?.groundName||'');setTossDecision(f.tossDecision||'bat');
     setHomeXIOverride(f.homeXI||home?.odiHomeXI||home?.xiOrder||[]);setAwayXIOverride(f.awayXI||away?.odiAwayXI||away?.xiOrder||[]);
-    try{const l=Object.fromEntries(data.players.map(p=>[p.id,p]));setRotationA(f.homeRotation||(home?.odiBowlingRotation)|| (home?odiDefaultRotation((f.homeXI||home.odiHomeXI||home.xiOrder).map(id=>l[id]).filter(p=>p&&p.isBowler)):{}));}catch(e){setRotationA({});}
-    try{const l=Object.fromEntries(data.players.map(p=>[p.id,p]));setRotationB(f.awayRotation||(away?.odiBowlingRotation)|| (away?odiDefaultRotation((f.awayXI||away.odiAwayXI||away.xiOrder).map(id=>l[id]).filter(p=>p&&p.isBowler)):{}));}catch(e){setRotationB({});}
+    try{const l=Object.fromEntries([...(data.players||[]),...(data.odiPlayers||[])].map(p=>[p.id,p]));setRotationA(f.homeRotation||(home?.odiBowlingRotation)|| (home?odiDefaultRotation((f.homeXI||home.odiHomeXI||home.xiOrder).map(id=>l[id]).filter(p=>p&&p.isBowler)):{}));}catch(e){setRotationA({});}
+    try{const l=Object.fromEntries([...(data.players||[]),...(data.odiPlayers||[])].map(p=>[p.id,p]));setRotationB(f.awayRotation||(away?.odiBowlingRotation)|| (away?odiDefaultRotation((f.awayXI||away.odiAwayXI||away.xiOrder).map(id=>l[id]).filter(p=>p&&p.isBowler)):{}));}catch(e){setRotationB({});}
   };
   const xiChooser=(team,selected,side)=>h('div',{style:{border:`1px solid ${C.lineSoft}`,borderRadius:8,padding:8,marginTop:8}},
     h('div',{style:{fontSize:11,color:C.accent,fontWeight:700,marginBottom:5}},`${side==='home'?'Home':'Away'} XI · ${team?.name||'Team'} · ${selected.length}/11`),
-    h('div',{style:{maxHeight:150,overflowY:'auto',display:'grid',gridTemplateColumns:'1fr 1fr',gap:4}},(team?.squad||team?.xiOrder||[]).map(id=>{const pl=lookup[id];if(!pl)return null;return h('label',{key:id,style:{fontSize:10,color:C.textDim,display:'flex',gap:4,alignItems:'center'}},h('input',{type:'checkbox',checked:selected.includes(id),disabled:(!selected.includes(id)&&selected.length>=11)||(selected.includes(id)&&selected.length===1),onChange:e=>updateFixtureXI(side,e.target.checked?[...selected,id]:selected.filter(x=>x!==id))}),pl.name);})),
+    h('div',{style:{maxHeight:150,overflowY:'auto',display:'grid',gridTemplateColumns:'1fr 1fr',gap:4}},(team?.squad?.length?team.squad:(team?.xiOrder||[])).map(id=>{const pl=lookup[id];if(!pl)return null;return h('label',{key:id,style:{fontSize:10,color:C.textDim,display:'flex',gap:4,alignItems:'center'}},h('input',{type:'checkbox',checked:selected.includes(id),disabled:(!selected.includes(id)&&selected.length>=11)||(selected.includes(id)&&selected.length===1),onChange:e=>updateFixtureXI(side,e.target.checked?[...selected,id]:selected.filter(x=>x!==id))}),pl.name);})),
     h('div',{style:{fontSize:10,color:C.textDim,fontWeight:700,margin:'8px 0 4px'}},'Batting order · use arrows to reorder'),
     selected.map((id,i)=>h('div',{key:id,style:{display:'flex',alignItems:'center',gap:6,padding:'3px 0',borderBottom:`1px solid ${C.lineSoft}`,fontSize:10}},h('span',{style:{width:18,color:C.textFaint}},String(i+1)),h('span',{style:{flex:1}},lookup[id]?.name||id),h('button',{disabled:i===0,style:{...btn,padding:'2px 6px',opacity:i===0?.35:1},onClick:()=>{const next=[...selected];[next[i-1],next[i]]=[next[i],next[i-1]];updateFixtureXI(side,next);}},'↑'),h('button',{disabled:i===selected.length-1,style:{...btn,padding:'2px 6px',opacity:i===selected.length-1?.35:1},onClick:()=>{const next=[...selected];[next[i+1],next[i]]=[next[i],next[i+1]];updateFixtureXI(side,next);}},'↓'))));
   const tournamentFixtures=activeTournament?h('div',null,
@@ -1751,10 +2038,10 @@ function ODIPlayTab({data,update}) {
         h('select',{style:input,value:pitch,onChange:e=>{setPitch(e.target.value);updateFixtureField('pitch',e.target.value);}},ODI_PITCH_NAMES.map(x=>h('option',{key:x,value:x},x)))),
       h('input',{style:{...input,marginTop:8},value:venueName,onChange:e=>{setVenueName(e.target.value);updateFixtureField('venueName',e.target.value);},placeholder:'Venue / ground (optional)'}),
       h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8,marginTop:8}},
-        h('select',{style:input,value:tossDecision,onChange:e=>setTossDecision(e.target.value)},h('option',{value:'bat'},'Toss winner elects to bat'),h('option',{value:'bowl'},'Toss winner elects to bowl')),
+        h('select',{style:input,value:tossDecision,onChange:e=>{setTossDecision(e.target.value);updateFixtureField('tossDecision',e.target.value);}},h('option',{value:'bat'},'Toss winner elects to bat'),h('option',{value:'bowl'},'Toss winner elects to bowl')),
         h('input',{style:input,value:seed,onChange:e=>setSeed(e.target.value),placeholder:'Integer seed'}),
-        h('label',{style:{fontSize:11,color:C.textDim,display:'flex',alignItems:'center',gap:6}},h('input',{type:'checkbox',checked:newMod,onChange:e=>setNewMod(e.target.checked)}),'New batter modifier')),
-      A&&B?h('div',null,h('div',{style:{marginTop:14,fontSize:12,color:C.accent,fontWeight:700}},`${B.name} bowling rotation`),rotationEditor(rotationB,setRotationB,bowlB,B,'away'),h('div',{style:{fontSize:12,color:C.accent,fontWeight:700}},`${A.name} bowling rotation`),rotationEditor(rotationA,setRotationA,bowlA,A,'home')):null,
+        null),
+      A&&B?h('div',null,h('div',{style:{marginTop:14,fontSize:12,color:C.accent,fontWeight:700}},`${B.name} bowling rotation`),rotationEditor(rotationB,setRotationB,bowlB,B,'away'),h('div',{style:{fontSize:12,color:C.accent,fontWeight:700}},`${A.name} bowling rotation`),rotationEditor(rotationA,setRotationA,bowlA,A,'home'),!activeTournament?h('div',{style:{marginTop:12}},xiChooser(A,homeXIOverride,'home'),xiChooser(B,awayXIOverride,'away'),h('div',{style:{fontSize:10,color:C.textFaint,marginTop:5}},'Standalone Home/Away ODI XI presets are saved independently for each team.')):null):null,
       h('button',{style:{...btnPrimary,marginTop:8},onClick:run},'SIMULATE ODI MATCH')),
     h('div',{style:{...card,marginBottom:16}},
       h('div',{style:sectionTitle},'ODI Tournaments'),
