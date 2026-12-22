@@ -590,15 +590,41 @@ function computeRecords(matches) {
 // ============================================================================
 const STORAGE_KEY = "cricket-league-data-v2";
 const EMPTY_DATA = { players: [], pitches: [], teams: [], matches: [], tournaments: [], odiMatches: [], odiTournaments: [] };
+const IPL_HOME_PITCHES = [
+    { team: "Chennai Super Kings", name: "CSK Home · Dry", category: "dry", bounce: 42, seamMovement: 40, spinAssistance: 64, paceAssistance: 42, boundaryPercentage: 46, outfieldSpeed: 45, avgScoreTendency: 46 },
+    { team: "Mumbai Indians", name: "MI Home · Flat", category: "flat", bounce: 56, seamMovement: 42, spinAssistance: 42, paceAssistance: 52, boundaryPercentage: 62, outfieldSpeed: 60, avgScoreTendency: 64 },
+    { team: "Royal Challengers Bengaluru", name: "RCB Home · Flat", category: "flat", bounce: 58, seamMovement: 40, spinAssistance: 40, paceAssistance: 52, boundaryPercentage: 66, outfieldSpeed: 62, avgScoreTendency: 68 },
+    { team: "Kolkata Knight Riders", name: "KKR Home · Hard", category: "hard", bounce: 58, seamMovement: 46, spinAssistance: 52, paceAssistance: 55, boundaryPercentage: 52, outfieldSpeed: 55, avgScoreTendency: 52 },
+    { team: "Delhi Capitals", name: "DC Home · Dry", category: "dry", bounce: 46, seamMovement: 40, spinAssistance: 60, paceAssistance: 44, boundaryPercentage: 50, outfieldSpeed: 48, avgScoreTendency: 50 },
+    { team: "Sunrisers Hyderabad", name: "SRH Home · Flat", category: "flat", bounce: 54, seamMovement: 42, spinAssistance: 44, paceAssistance: 50, boundaryPercentage: 60, outfieldSpeed: 60, avgScoreTendency: 62 },
+    { team: "Rajasthan Royals", name: "RR Home · Dry", category: "dry", bounce: 46, seamMovement: 40, spinAssistance: 60, paceAssistance: 44, boundaryPercentage: 50, outfieldSpeed: 50, avgScoreTendency: 50 },
+    { team: "Punjab Kings", name: "PBKS Home · Hard", category: "hard", bounce: 62, seamMovement: 48, spinAssistance: 40, paceAssistance: 60, boundaryPercentage: 52, outfieldSpeed: 55, avgScoreTendency: 54 },
+    { team: "Gujarat Titans", name: "GT Home · Green", category: "green", bounce: 54, seamMovement: 60, spinAssistance: 42, paceAssistance: 56, boundaryPercentage: 48, outfieldSpeed: 50, avgScoreTendency: 48 },
+    { team: "Lucknow Super Giants", name: "LSG Home · Dry", category: "dry", bounce: 44, seamMovement: 42, spinAssistance: 60, paceAssistance: 44, boundaryPercentage: 46, outfieldSpeed: 45, avgScoreTendency: 44 },
+];
+function applyIPLHomePitchDefaults(data) {
+    const pitches = [...(data.pitches || [])];
+    const teams = [...(data.teams || [])];
+    IPL_HOME_PITCHES.forEach((spec) => {
+        let pitch = pitches.find((p) => p.name === spec.name);
+        if (!pitch) {
+            pitch = { ...spec, id: nid("pt"), isDefaultHomePitch: true };
+            delete pitch.team;
+            pitches.push(pitch);
+        }
+        const team = teams.find((t) => String(t.name || "").trim().toLowerCase() === spec.team.toLowerCase());
+        if (team && !team.homeGroundId) team.homeGroundId = pitch.id;
+    });
+    return { ...data, pitches, teams };
+}
 async function loadData() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw)
-            return { ...EMPTY_DATA, ...JSON.parse(raw) };
-        return EMPTY_DATA;
+        const data = raw ? { ...EMPTY_DATA, ...JSON.parse(raw) } : EMPTY_DATA;
+        return applyIPLHomePitchDefaults(data);
     }
     catch (e) {
-        return EMPTY_DATA;
+        return applyIPLHomePitchDefaults(EMPTY_DATA);
     }
 }
 async function saveData(data) {
