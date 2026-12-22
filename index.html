@@ -208,7 +208,7 @@ function getPreMatchVerification(xi, pitch) {
         let bowl = null;
         if (p.isBowler && Number.isFinite(Number(p.econ)) && Number.isFinite(Number(p.bowlSR)) && Number.isFinite(Number(p.bowlAvg))) {
             const bp = pitchAdjustedBowlerProfile(p, pitch);
-            bowl = { ...bp, class: classifyBowlerForPitch(bp.econ, bp.bowlSR, bp.bowlAvg, pitch) };
+            bowl = { ...bp, base: { econ: Number(p.econ), bowlAvg: Number(p.bowlAvg), bowlSR: Number(p.bowlSR) }, adjusted: { econ: bp.econ, bowlAvg: bp.bowlAvg, bowlSR: bp.bowlSR }, class: classifyBowlerForPitch(bp.econ, bp.bowlSR, bp.bowlAvg, pitch) };
         }
         return { id: p.id, name: p.name, role: p.isWK ? "WK" : p.isBowler ? "Bowler" : "Batter", batBase: { avg: getBattingProfile(p).avg, sr: getBattingProfile(p).sr, auto: getBattingProfile(p).auto, label: getBattingProfile(p).label }, batAdjusted: { avg: bat.avg, sr: bat.sr }, batModifier: { avg: (bat.avgMod - 1) * 100, sr: (bat.srMod - 1) * 100 }, batTier: batClass.archetype, bowl };
     });
@@ -1533,54 +1533,102 @@ function makeScorecardPDF(pages) {
 function cricketOversFromBalls(balls){const n=Math.max(0,Number(balls)||0);return `${Math.floor(n/6)}.${n%6}`;}
 function cricketRR(runs,balls){const n=Number(balls)||0;return n?(Number(runs||0)/(n/6)).toFixed(2):"0.00";}
 function exportScorecardPDF(result, teamAName, teamBName, pitchName, pitchCategory, resimulated, venueName, teamAColor="#1D6B47", teamBColor="#B34A3C", formatLabel="T20") {
+    // Five-page official T20 template. All match figures are derived from the saved innings deliveries/cards.
     const pages=[];
-    const navy=[0.08,0.13,0.22], text=[0.19,0.25,0.35], muted=[0.36,0.43,0.54], line=[0.86,0.88,0.91], green=[0.00,0.48,0.34], greenBg=[0.91,0.98,0.95], gold=[0.88,0.60,0.00], red=[0.65,0.08,0.07], orange=[0.82,0.30,0.03], white=[1,1,1], pale=[0.96,0.97,0.98];
-    const teamAHeader=hexToPdfColor(teamAColor, gold);
-    const teamBHeader=hexToPdfColor(teamBColor, red);
-    const teamAText=pdfTextColorFor(teamAHeader);
-    const teamBText=pdfTextColorFor(teamBHeader);
-    const verification=[...(result.verification?.teamA||[]),...(result.verification?.teamB||[])];
-    const tossText=result.toss?.summary||"Toss not recorded";
-    const actualInn1Name=result.inn1.teamName||teamAName;
-    const actualInn2Name=result.inn2.teamName||teamBName;
-    const matchLine=result.margin||`${actualInn1Name} vs ${actualInn2Name}`;
-    const safeDismissal=(x,b)=>{if(!b.out)return b.balls>0?"not out":"did not bat";const d=x.deliveries?.find(z=>z.isWicket&&z.batter===b.name);return dismissalTextFromDelivery(d)||"out";};
-    const extrasText=x=>{const e=x.extrasBreakdown||{};const total=Number(x.extras??((e.wd||0)+(e.nb||0)+(e.lb||0)+(e.b||0)));return`${total} (wd ${e.wd||0}, nb ${e.nb||0}, lb ${e.lb||0}, b ${e.b||0})`;};
-    const header=(cmds)=>{
-        pdfRect(cmds,40,708,260,116,teamAHeader);pdfRect(cmds,300,708,255,116,teamBHeader);
-        pdfRect(cmds,55,795,128,19,navy);pdfText(cmds,63,801,`${formatLabel} CRICKET LEAGUE · MATCH`,7.5,true,white);
-        pdfText(cmds,55,762,`${teamAName} vs ${teamBName}`,17,true,white);
-        pdfLine(cmds,55,752,540,752,[1,1,1],0.5);
-        pdfText(cmds,55,734,"VENUE",6.5,true,teamAText);pdfText(cmds,55,719,String(venueName||"Not specified").slice(0,38),7.5,false,teamAText);
-        pdfText(cmds,230,734,"PITCH CONDITION",6.5,true,teamAText);pdfText(cmds,230,719,`${pitchName||"Pitch"}${pitchCategory?` (${pitchCategory})`:""}`.slice(0,45),7.5,false,teamAText);
-        pdfText(cmds,420,734,"TOSS",6.5,true,teamBText);
-        const tossWords=String(tossText).split(/\s+/); let tossL1="", tossL2="";
-        tossWords.forEach(word=>{ const test=tossL1 ? tossL1+" "+word : word; if(test.length<=19 || !tossL1) tossL1=test; else if((tossL2 ? tossL2+" "+word : word).length<=21) tossL2=tossL2 ? tossL2+" "+word : word; });
-        if(!tossL2 && tossL1.length>21){ tossL2=tossL1.slice(21).trim(); tossL1=tossL1.slice(0,21).trim(); }
-        pdfText(cmds,420,719,tossL1,6.8,false,teamBText); if(tossL2) pdfText(cmds,420,709,tossL2,6.8,false,teamBText);
+    const ink=[0.12,0.17,0.25], muted=[0.43,0.48,0.56], line=[0.83,0.86,0.90], pale=[0.95,0.97,0.99], white=[1,1,1], gold=[0.88,0.66,0.20];
+    const colorA=hexToPdfColor(teamAColor,[0.06,0.22,0.48]), colorB=hexToPdfColor(teamBColor,[0.72,0.10,0.25]);
+    const first=result.inn1, second=result.inn2;
+    const teamAHeader=colorA, teamBHeader=colorB;
+    const actualA=first.teamName||teamAName, actualB=second.teamName||teamBName;
+    const firstColor=actualA===teamAName?colorA:colorB, secondColor=actualB===teamBName?colorB:colorA;
+    const matchNo=result.matchNumber||result.matchNo||"-";
+    const matchDate=result.date?new Date(result.date).toLocaleDateString():new Date().toLocaleDateString();
+    const toss=result.toss?.summary||"Not recorded";
+    const pom=result.playerOfMatch?.name||"Not recorded";
+    const superOvers=Array.isArray(result.superOvers)?result.superOvers:(result.superOver?[result.superOver]:[]);
+    const hasSuper=superOvers.length>0;
+    const fmt=(v,d=0)=>Number.isFinite(Number(v))?Number(v).toFixed(d):"-";
+    const ballsOf=inn=>(inn.deliveries||[]).length;
+    const oversOf=inn=>cricketOversFromBalls(ballsOf(inn));
+    const rrOf=inn=>cricketRR(inn.totalRuns,ballsOf(inn));
+    const extrasOf=inn=>{const e=inn.extrasBreakdown||{};const wd=Number(e.wd||0),nb=Number(e.nb||0),lb=Number(e.lb||0),b=Number(e.b||0),pen=Number(e.pen||0);const total=Number(inn.extras??(wd+nb+lb+b+pen));return {wd,nb,lb,b,pen,total};};
+    const text=(c,x,y,t,size=7,bold=false,col=ink)=>pdfText(c,x,y,String(t??"-"),size,bold,col);
+    const rect=(c,x,y,w,h,col,stroke=null,lw=.5)=>pdfRect(c,x,y,w,h,col,stroke,lw);
+    const rule=(c,x1,y1,x2,y2,col=line,lw=.6)=>pdfLine(c,x1,y1,x2,y2,col,lw);
+    const section=(c,y,label,teamColor)=>{rect(c,42,y-17,511,20,teamColor);rect(c,42,y-17,4,20,gold);text(c,53,y-10,label,8,true,pdfTextColorFor(teamColor));return y-27;};
+    const pageHeader=(c,page)=>{
+      rect(c,0,829,297,13,colorA);rect(c,297,829,298,13,colorB);rect(c,0,826,595,3,gold);
+      text(c,42,805,"T20 CRICKET LEAGUE  |  OFFICIAL MATCH SCORECARD",7,true,gold);
+      text(c,42,778,`${teamAName}  v  ${teamBName}`,17,true,ink);
+      text(c,445,805,`MATCH No. ${matchNo}`,7,true,ink);text(c,445,791,`Date: ${matchDate}`,6.5,false,muted);text(c,445,778,"20 overs a side · Day / Night",6,false,muted);
+      rule(c,42,765,553,765,line,.8);
+      rule(c,42,28,553,28,line,.6);text(c,42,16,`T20 Match Scorecard  ·  ${teamAName} v ${teamBName}`,6,false,muted);text(c,510,16,`Page ${page} of ${4+superOvers.length}`,6,false,muted);
     };
-    const resultBox=(cmds,y)=>{pdfRect(cmds,40,y-48,515,48,greenBg,[0.45,0.78,0.65],0.8);pdfText(cmds,54,y-18,matchLine,10,true,green);pdfText(cmds,54,y-36,`${actualInn1Name}: ${result.inn1.totalRuns}/${result.inn1.totalWkts} (${cricketOversFromBalls(result.inn1.deliveries?.length)} ov)  |  ${actualInn2Name}: ${result.inn2.totalRuns}/${result.inn2.totalWkts} (${cricketOversFromBalls(result.inn2.deliveries?.length)} ov)`,7.5,false,green);};
-    const tableHeader=(cmds,y,label,total,color)=>{pdfText(cmds,40,y,label,10,true,color);pdfText(cmds,555-(String(total).length*5.3),y,String(total),9,true,text);pdfLine(cmds,40,y-9,555,y-9,line,1.2);};
-    const battingTable=(cmds,x,y,w,inn)=>{
-        pdfRect(cmds,x,y-19,w,19,navy);const cols=[x+7,x+145,x+w-165,x+w-125,x+w-87,x+w-50,x+w-25];["Batter","Dismissal","R","B","4s","6s","SR"].forEach((h,i)=>pdfText(cmds,cols[i],y-13,h,6.8,true,white));
-        let yy=y-35;(inn.battingCard||[]).forEach((b,i)=>{if(i%2===0)pdfRect(cmds,x,yy-5,w,20,pale);const vals=[b.name,safeDismissal(inn,b),b.runs,b.balls,b.fours,b.sixes,b.balls?((b.runs/b.balls)*100).toFixed(2):"-"];vals.forEach((v,j)=>pdfText(cmds,cols[j],yy,String(v).slice(0,j<2?26:8),6.7,j===0,text));yy-=20;});return yy;};
-    const bowlingTable=(cmds,x,y,w,inn,bowlingTeam)=>{pdfRect(cmds,x,y-19,w,19,navy);const cols=[x+7,x+200,x+250,x+290,x+330,x+370,x+410];[bowlingTeam+" Bowling","Overs","M","R","W","Econ","Overs Bowled"].forEach((h,i)=>pdfText(cmds,cols[i],y-13,h,6.7,true,white));let yy=y-35;(inn.bowlingCard||[]).forEach((b,i)=>{if(i%2===0)pdfRect(cmds,x,yy-5,w,20,pale);const overList=(b.overNumbers||b.overs||[]).join(", ");const vals=[b.name,cricketOversFromBalls(b.balls),b.maidens||0,b.runs,b.wkts,b.balls?(b.runs/(b.balls/6)).toFixed(2):"-",overList||"-"];const c=[cols[0],cols[1],cols[2],cols[3],cols[4],cols[5],cols[6]];vals.forEach((v,j)=>pdfText(cmds,c[j],yy,String(v).slice(0,24),6.7,j===0,text));yy-=20;});return yy;};
-    const inningsMeta=(cmds,x,y,w,inn)=>{const dnb=(inn.battingCard||[]).filter(b=>!b.out&&!b.balls).map(b=>b.name);pdfRect(cmds,x,y-25,w,25,[0.97,0.98,0.99],[0.84,0.87,0.91],0.6);pdfText(cmds,x+8,y-10,`Did not bat: ${dnb.join(", ")||"None"}`,6.5,true,muted);pdfRect(cmds,x,y-54,w,24,[0.94,0.96,0.98]);pdfText(cmds,x+8,y-47,`Extras: ${extrasText(inn)} · Total: ${inn.totalRuns}/${inn.totalWkts} (${cricketOversFromBalls(inn.deliveries?.length)} Overs, RR: ${cricketRR(inn.totalRuns,inn.deliveries?.length)})`,6.4,false,text);pdfRect(cmds,x,y-92,w,32,white,[0.84,0.87,0.91],0.6);pdfText(cmds,x+8,y-70,`Fall of Wickets: ${(inn.fallOfWickets||[]).map(f=>`${f.wicket}-${f.score} (${f.batter}, ${f.over} ov)`).join(", ")||"None"}`.slice(0,145),6.1,false,muted);return y-104;};
-    // PAGE 1: exact visual hierarchy of the supplied reference.
-    const p1=[];header(p1);resultBox(p1,690);
-    tableHeader(p1,625,`1st Innings: ${actualInn1Name}`,`${result.inn1.totalRuns}/${result.inn1.totalWkts} (${cricketOversFromBalls(result.inn1.deliveries?.length)} Overs, RR: ${cricketRR(result.inn1.totalRuns,result.inn1.deliveries?.length)})`,red);
-    let y=601;y=battingTable(p1,40,y,515,result.inn1);y=inningsMeta(p1,40,y+5,515,result.inn1);y-=2;y=bowlingTable(p1,40,y,515,result.inn1,actualInn2Name);
-    tableHeader(p1,y-8,`2nd Innings: ${actualInn2Name}`,`${result.inn2.totalRuns}/${result.inn2.totalWkts} (${cricketOversFromBalls(result.inn2.deliveries?.length)} Overs, RR: ${cricketRR(result.inn2.totalRuns,result.inn2.deliveries?.length)})`,gold);
-    y-=34;const rows2=result.inn2.battingCard||[];const first2=rows2.slice(0,1);battingTable(p1,40,y,515,{...result.inn2,battingCard:first2});pdfText(p1,297,28,"Page 1 of 2",7,false,[0.55,0.63,0.74]);pages.push(p1);
-    // PAGE 2: continue second innings, then match highlights, then tier analysis LAST.
-    const p2=[];let y2=786;const remaining={...result.inn2,battingCard:rows2.slice(1)};y2=battingTable(p2,40,y2,515,remaining);y2=inningsMeta(p2,40,y2+5,515,result.inn2);y2-=2;y2=bowlingTable(p2,40,y2,515,result.inn2,actualInn1Name);
-    y2-=20;pdfRect(p2,40,y2-58,515,58,white,[0.84,0.87,0.91],0.7);pdfText(p2,50,y2-18,"PLAYER OF THE MATCH",7.5,true,text);const pom=result.playerOfMatch?.name||"-";pdfRect(p2,168,y2-26,145,18,[1.0,0.94,0.73]);pdfText(p2,175,y2-20,pom,7.2,true,[0.55,0.30,0.00]);if(result.turningPoint){pdfText(p2,50,y2-40,"TURNING POINT:",7,true,text);pdfText(p2,118,y2-40,String(result.turningPoint).slice(0,120),6.3,false,text);}y2-=70;
-    pdfText(p2,40,y2,"PLAYER TIER ANALYSIS",11,true,text);pdfLine(p2,40,y2-8,555,y2-8,line,1);y2-=24;
-    const tierRows=verification.slice(0,22);const half=Math.ceil(tierRows.length/2);const drawTierCol=(items,x,w)=>{let yy=y2;items.forEach((v,i)=>{if(i%2===0)pdfRect(p2,x,yy-4,w,17,pale);const tier=v.bowl?.class?.archetype||v.batTier||"-";const stats=v.bowl?`E ${v.bowl.econ.toFixed(1)} / SR ${v.bowl.bowlSR.toFixed(1)} / A ${v.bowl.bowlAvg.toFixed(1)}`:`A ${v.batBase.avg}${v.batBase.auto?" AUTO":""} / SR ${v.batBase.sr}`;pdfText(p2,x+5,yy,v.name.slice(0,18),6.2,true,text);pdfText(p2,x+104,yy,stats.slice(0,25),5.7,false,muted);pdfText(p2,x+w-72,yy,tier.slice(0,12),5.7,true,[0.58,0.35,0.00]);yy-=18;});};
-    pdfRect(p2,40,y2-18,515,18,navy);pdfText(p2,46,y2-12,"PLAYER",6.2,true,white);pdfText(p2,144,y2-12,"STATS",6.2,true,white);pdfText(p2,272,y2-12,"TIER",6.2,true,white);pdfText(p2,305,y2-12,"PLAYER",6.2,true,white);pdfText(p2,403,y2-12,"STATS",6.2,true,white);pdfText(p2,531,y2-12,"TIER",6.2,true,white);y2-=34;
-    drawTierCol(tierRows.slice(0,half),40,245);drawTierCol(tierRows.slice(half),305,250);
-    pdfText(p2,40,28,"PLAYER TIER ANALYSIS",7,true,muted);pdfText(p2,480,28,"Page 2 of 2",7,false,[0.55,0.63,0.74]);pages.push(p2);
-    downloadBlob(makeScorecardPDF(pages),`${teamAName}-vs-${teamBName}-scorecard.pdf`);
+    const scoreSummary=(c,y,inn,team,color)=>{
+      rect(c,42,y-55,511,49,[0.97,0.98,0.99],line,.5);
+      rect(c,42,y-6,4,49,color);
+      text(c,55,y-20,team.toUpperCase(),7,true,color);text(c,55,y-42,`${inn.totalRuns}/${inn.totalWkts}`,18,true,color);
+      text(c,190,y-22,`${oversOf(inn)} ov  |  RR ${rrOf(inn)}`,8,true,ink);
+      text(c,350,y-22,`PP ${phaseTotals(inn,1,6).runs}/${phaseTotals(inn,1,6).wkts}`,8,true,ink);
+    };
+    function phaseTotals(inn,start,end){let runs=0,wkts=0;for(const d of inn.deliveries||[]){if(d.over>=start&&d.over<=end){runs+=Number(d.runs)||0;if(d.isWicket)wkts++;}}return {runs,wkts,balls:(inn.deliveries||[]).filter(d=>d.over>=start&&d.over<=end).length};}
+    const battingRows=(c,y,inn,color,bowlingTeam,bowlingColor)=>{
+      y=section(c,y,`${inn===first?"1ST":"2ND"} INNINGS     ${inn.teamName||"TEAM"} BATTING`,color);
+      rect(c,42,y-15,511,16,[0.93,0.95,0.98]);
+      const xs=[48,180,415,455,488,518,545];["BATTER","DISMISSAL","R","B","4s","6s","SR"].forEach((h,i)=>text(c,xs[i],y-10,h,5.8,true,muted));
+      let yy=y-27;const rows=inn.battingCard||[];
+      rows.forEach((b,i)=>{if(i%2===0)rect(c,42,yy-4,511,13,pale);const d=(inn.deliveries||[]).find(x=>x.isWicket&&x.batter===b.name);const out=!b.out?(b.balls>0?"not out":"did not bat"):(dismissalTextFromDelivery(d)||"out");const vals=[`${i+1}. ${b.name}`,out,b.runs,b.balls,b.fours,b.sixes,b.balls?fmt(b.runs/b.balls*100,1):"-"];vals.forEach((v,j)=>text(c,xs[j],yy,String(v).slice(0,j<2?37:8),5.8,j===0,ink));yy-=13;});
+      const e=extrasOf(inn);rect(c,42,yy-6,511,15,[0.91,0.94,0.98]);text(c,48,yy,`Extras ${e.total} (wd ${e.wd}, nb ${e.nb}, lb ${e.lb}, b ${e.b}, pen ${e.pen})`,6,true,ink);text(c,385,yy,`TOTAL ${inn.totalRuns}/${inn.totalWkts} (${oversOf(inn)} ov, RR ${rrOf(inn)})`,6,true,color);yy-=19;
+      const dnb=rows.filter(b=>!b.out&&!b.balls).map(b=>b.name);text(c,48,yy,`Did not bat: ${dnb.join(", ")||"None"}`,5.8,false,muted);yy-=11;
+      const fow=(inn.fallOfWickets||[]).map(f=>`${f.wicket}-${f.score} (${f.batter}, ${f.over} ov)`).join(", ")||"None";text(c,48,yy,`Fall of wickets: ${fow}`,5.5,false,muted);yy-=17;
+      y=section(c,yy,`${bowlingTeam||"OPPOSITION"} BOWLING`,bowlingColor||color);
+      rect(c,42,y-15,511,16,[0.93,0.95,0.98]);const bx=[48,238,273,305,337,370,408,440,470,500];["BOWLER","O","M","R","W","ECON","0s","WD","NB","OVERS BOWLED"].forEach((h,i)=>text(c,bx[i],y-10,h,5.2,true,muted));yy=y-26;
+      (inn.bowlingCard||[]).forEach((b,i)=>{if(i%2===0)rect(c,42,yy-4,511,13,pale);const ds=(inn.deliveries||[]).filter(d=>d.bowler===b.name);const legal=ds.length;const dots=ds.filter(d=>(Number(d.runs)||0)===0).length;const overs=(b.overNumbers||b.overs||[]).join(",")||"-";const vals=[b.name,cricketOversFromBalls(b.balls),b.maidens||0,b.runs,b.wkts,b.balls?fmt(b.runs/(b.balls/6),2):"-",dots,0,0,overs];vals.forEach((v,j)=>text(c,bx[j],yy,String(v).slice(0,j===9?22:18),5.2,j===0,ink));yy-=13;});
+      return yy;
+    };
+    // Page 1: match summary and complete first innings.
+    {const c=[];pageHeader(c,1);
+      rect(c,42,738,511,25,[0.05,0.18,0.40]);rect(c,42,738,5,25,gold);text(c,55,747,"RESULT",6,true,gold);text(c,105,747,result.winnerId?`${result.winnerId===result.inn1TeamId?actualA:actualB} ${result.margin||"won"}`:"Match tied",8,true,white);
+      scoreSummary(c,725,first,actualA,colorA);scoreSummary(c,662,second,actualB,colorB);
+      const metaY=596;const meta=[ ["VENUE",venueName||"Not recorded"],["PITCH",`${pitchName||"Not recorded"}${pitchCategory?` / ${pitchCategory}`:""}`],["TOSS",toss],["TARGET",`${first.totalRuns+1}${result.targetRevised?` (revised ${result.targetRevised})`:""}`],["PLAYER OF THE MATCH",pom],["IMPACT PLAYERS",result.impactPlayers||"Not recorded"],["UMPIRES",result.umpires||"Not recorded"],["MATCH REFEREE",result.matchReferee||"Not recorded"],["SUPER OVER",hasSuper?"Yes":"No"] ];
+      for(let i=0;i<meta.length;i++){const col=i%3,row=Math.floor(i/3),x=42+col*171,y=metaY-row*35;rule(c,x,y-5,x+165,y-5,line,.5);text(c,x,y,meta[i][0],5.2,true,muted);text(c,x,y-12,String(meta[i][1]).slice(0,38),6.2,true,ink);}
+      battingRows(c,486,first,firstColor,actualB,secondColor);pages.push(c);
+    }
+    // Page 2: complete second innings.
+    {const c=[];pageHeader(c,2);battingRows(c,738,second,secondColor,actualA,firstColor);pages.push(c);}
+    // Page 3: phases, four partnerships, over-by-over, progression and comparison.
+    {const c=[];pageHeader(c,3);let y=738;text(c,42,y,"Phase-wise breakdown",9,true,ink);y-=12;rect(c,42,y-14,511,16,[0.93,0.95,0.98]);
+      const ph=[ ["Powerplay",1,6],["Middle",7,15],["Death",16,20] ];const cx=[48,145,230,355,465,515];["PHASE","OVERS",`${actualA} (RUNS/WKTS)`,`${actualB} (RUNS/WKTS)`,"RUN RATE A","RUN RATE B"].forEach((v,i)=>text(c,cx[i],y-9,v.slice(0,24),5.1,true,muted));y-=29;
+      ph.forEach((p,i)=>{const a=phaseTotals(first,p[1],p[2]),b=phaseTotals(second,p[1],p[2]);if(i%2===0)rect(c,42,y-5,511,16,pale);const vals=[p[0],`${p[1]}–${p[2]}`,`${a.runs}/${a.wkts}`,`${b.runs}/${b.wkts}`,a.balls?fmt(a.runs/(a.balls/6),2):"-",b.balls?fmt(b.runs/(b.balls/6),2):"-"];vals.forEach((v,j)=>text(c,cx[j],y,String(v).slice(0,25),5.6,false,ink));y-=17;});
+      y-=10;text(c,42,y,"Key partnerships",9,true,ink);y-=13;rect(c,42,y-13,511,15,[0.93,0.95,0.98]);["PARTNERSHIP","BATTERS","RUNS","BALLS"].forEach((v,i)=>text(c,[48,160,460,510][i],y-9,v,5.5,true,muted));y-=25;
+      const addPartnershipBatters=(inn)=>{const card=inn.battingCard||[], fow=inn.fallOfWickets||[], stands=inn.partnerships||[];let pair=card.slice(0,2).map(p=>p.name),seen=new Set(pair);return stands.map((p,i)=>{const names=pair.slice();const row={...p,batters:names.join(" & ")||"-"};if(i<stands.length-1){const dismissed=fow[i]?.batter;const survivor=pair.find(n=>n!==dismissed)||pair[0];const incoming=card.find(q=>!seen.has(q.name));pair=incoming?[survivor,incoming.name]:[survivor];if(incoming)seen.add(incoming.name);}return row;});};
+      const partnershipList=[...addPartnershipBatters(first).map((p,i)=>({...p,team:actualA,idx:i})),...addPartnershipBatters(second).map((p,i)=>({...p,team:actualB,idx:i}))].sort((a,b)=>(b.runs||0)-(a.runs||0)).slice(0,4);
+      partnershipList.forEach((p,i)=>{if(i%2===0)rect(c,42,y-5,511,16,pale);const batters=p.batters||"-";text(c,48,y,`${p.team} - ${p.wicket?`Wicket ${p.wicket}`:`Stand ${p.idx+1}`}`,5.5,false,ink);text(c,160,y,String(batters).slice(0,45),5.5,false,ink);text(c,460,y,p.runs,5.5,true,ink);text(c,510,y,p.balls,5.5,true,ink);y-=17;});
+      y-=8;text(c,42,y,"Over-by-over",9,true,ink);text(c,42,y-10,"Runs and wickets recorded in each completed/partial over.",5.5,false,muted);y-=27;
+      const overX=42,cellW=25.55;rect(c,overX,y-15,511,16,[0.88,0.91,0.96]);text(c,46,y-9,"OVER",5,true,ink);for(let o=1;o<=20;o++)text(c,overX+42+(o-1)*cellW,y-9,o,5,true,(o<=6||o>=16)?gold:ink);y-=25;
+      const overRows=(inn)=>{const out=Array.from({length:20},()=>({runs:0,wkts:0,balls:0}));(inn.deliveries||[]).forEach(d=>{const q=out[(d.over||1)-1];if(q){q.runs+=Number(d.runs)||0;if(d.isWicket)q.wkts++;q.balls++;}});return out;};
+      [[`${actualA} runs`,overRows(first),"runs",firstColor],[`${actualA} wkts`,overRows(first),"wkts",firstColor],[`${actualB} runs`,overRows(second),"runs",secondColor],[`${actualB} wkts`,overRows(second),"wkts",secondColor]].forEach((r,ri)=>{if(ri%2===0)rect(c,42,y-5,511,16,pale);text(c,46,y,r[0].slice(0,14),5.2,true,r[3]);for(let o=0;o<20;o++){const q=r[1][o];text(c,overX+42+o*cellW,y,r[2]==="runs"?(q.balls?q.runs:"·"):(q.balls?q.wkts:"·"),5,false,ink);}y-=17;});
+      y-=9;text(c,42,y,"Run progression",9,true,ink);y-=15;const gx=70,gy=y-86,gw=465,gh=72;rule(c,gx,gy,gx+gw,gy,[0.45,0.49,0.55],.7);rule(c,gx,gy,gx,gy+gh,[0.45,0.49,0.55],.7);
+      const maxRun=Math.max(20,first.totalRuns,second.totalRuns);rule(c,405,y+2,420,y+2,firstColor,1.8);text(c,424,y-1,actualA,5,false,muted);rule(c,475,y+2,490,y+2,secondColor,1.8);text(c,494,y-1,actualB,5,false,muted);for(let k=1;k<=4;k++){const yy=gy+gh*k/5;rule(c,gx,yy,gx+gw,yy,[0.90,0.92,0.94],.4);}const progression=(inn,col)=>{let cum=0;const pts=[[gx,gy]];for(let o=1;o<=20;o++){cum+=(inn.deliveries||[]).filter(d=>d.over===o).reduce((a,d)=>a+(Number(d.runs)||0),0);pts.push([gx+gw*o/20,gy+gh*cum/maxRun]);}for(let i=1;i<pts.length;i++)rule(c,pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1],col,1.8);};progression(first,firstColor);progression(second,secondColor);for(let o=0;o<=20;o+=2)text(c,gx+gw*o/20-2,gy-11,o,4.8,false,muted);text(c,45,gy+gh+3,"RUNS",5,true,muted);text(c,gx+gw-20,gy-22,"OVERS",5,true,muted);
+      y=gy-35;text(c,42,y,"Match comparison",9,true,ink);y-=14;rect(c,42,y-14,511,16,[0.93,0.95,0.98]);["MATCH COMPARISON",actualA,actualB].forEach((v,i)=>text(c,[48,345,470][i],y-9,v.slice(0,25),5.5,true,muted));y-=26;
+      const compare=(inn)=>{const ds=inn.deliveries||[],runs=ds.reduce((a,d)=>a+(Number(d.runs)||0),0),f=ds.filter(d=>Number(d.runs)===4).length,sx=ds.filter(d=>Number(d.runs)===6).length,dots=ds.filter(d=>Number(d.runs)===0&&!d.isWicket).length;const boundary=f*4+sx*6;const partnerships=inn.partnerships||[];return [f,sx,runs?fmt(boundary/runs*100,1)+"%":"0%",ds.length?fmt(dots/ds.length*100,1)+"%":"0%",extrasOf(inn).total,partnerships.length?Math.max(...partnerships.map(p=>p.runs||0)):0];};
+      const ca=compare(first),cb=compare(second);["Fours","Sixes","Boundary runs (%)","Dot-ball (%)","Extras","Highest partnership"].forEach((label,i)=>{if(i%2===0)rect(c,42,y-5,511,16,pale);text(c,48,y,label,5.5,false,ink);text(c,345,y,ca[i],5.5,true,ink);text(c,470,y,cb[i],5.5,true,ink);y-=17;});pages.push(c);
+    }
+    // Page 4: exact XI tier analysis from pre-match verification.
+    {const c=[];pageHeader(c,4);let y=738;
+      const drawTeam=(rows,label,color)=>{y=section(c,y,`TIER ANALYSIS     ${label}`,color);rect(c,42,y-15,511,16,[0.93,0.95,0.98]);const xs=[48,155,215,300,425,510];["PLAYER","ROLE","BAT AVG / SR","BOWL ECON / AVG / SR","ADJUSTED STATS","TIER"].forEach((v,i)=>text(c,xs[i],y-10,v,5.0,true,muted));y-=29;
+        (rows||[]).slice(0,11).forEach((v,i)=>{if(i%2===0)rect(c,42,y-5,511,17,pale);const bat=v.batBase||{},ba=v.batAdjusted||{},b=v.bowl,bb=b?.base||{},badj=b?.adjusted||b||{};const originalBat=`${fmt(bat.avg,1)} / ${fmt(bat.sr,1)}${bat.auto?" AUTO":""}`;const bowl=b?`${fmt(bb.econ,1)} / ${fmt(bb.bowlAvg,1)} / ${fmt(bb.bowlSR,1)}`:"-";const adjusted=b?`BA ${fmt(ba.avg,1)}/${fmt(ba.sr,1)} | BO ${fmt(badj.econ,1)}/${fmt(badj.bowlAvg,1)}/${fmt(badj.bowlSR,1)}`:`${fmt(ba.avg,1)} / ${fmt(ba.sr,1)}`;const tier=b?.class?.archetype||v.batTier||"-";[v.name,v.role,originalBat,bowl,adjusted,tier].forEach((z,j)=>text(c,xs[j],y,String(z).slice(0,[18,8,18,22,23,17][j]),5.1,j===0||j===5,j===5?color:ink));y-=17;});y-=12;};
+      drawTeam(result.verification?.teamA||[],teamAName,colorA);drawTeam(result.verification?.teamB||[],teamBName,colorB);text(c,42,55,"Tier key: Elite | Complete | Reliable | Grafter | Destructive | Expensive",6,true,muted);pages.push(c);
+    }
+    // Page 5: conditional Super Over details. It is not appended for a regulation result.
+    if(hasSuper){superOvers.forEach((so,idx)=>{const c=[];pageHeader(c,5+idx);let y=738;
+      const a=so.inn1||so.teamA||{},b=so.inn2||so.teamB||{};const team1=so.inn1TeamName||((so.inn1TeamId===result.inn1TeamId)?actualA:actualB),team2=so.inn2TeamName||((so.inn2TeamId===result.inn1TeamId)?actualA:actualB);const soWinner=(a.totalRuns||0)===(b.totalRuns||0)?"Tied":((a.totalRuns||0)>(b.totalRuns||0)?team1:team2);const boundaryCount=inn=>(inn.battingCard||[]).reduce((n,p)=>n+(Number(p.fours)||0)+(Number(p.sixes)||0),0);
+      y=section(c,y,`SUPER OVER ${idx+1}     ${soWinner==="Tied"?"Scores level":`${soWinner} won`}`,colorA);rect(c,42,y-39,511,38,[0.96,0.97,0.99],line,.5);text(c,50,y-13,`BATTED FIRST: ${team1}`,5.8,true,ink);text(c,225,y-13,`TARGET: ${(a.totalRuns||0)+1} runs`,5.8,true,ink);text(c,400,y-13,`WINNER: ${soWinner}`,5.8,true,ink);text(c,50,y-29,`SCORE A / B: ${a.totalRuns||0}/${a.totalWkts||0}  /  ${b.totalRuns||0}/${b.totalWkts||0}`,5.8,true,ink);text(c,350,y-29,`BOUNDARIES A / B: ${boundaryCount(a)} / ${boundaryCount(b)}`,5.8,true,ink);y-=52;
+      const soInnings=(inn,batName,bowlName,batColor)=>{y=section(c,y,`SUPER OVER     ${batName} BATTING`,batColor);rect(c,42,y-14,511,15,[0.93,0.95,0.98]);["BATTER","DISMISSAL","R","B","4s","6s","SR"].forEach((v,i)=>text(c,[48,220,430,465,490,515,540][i],y-9,v,5.2,true,muted));y-=26;(inn.battingCard||[]).slice(0,3).forEach((p,i)=>{if(i%2===0)rect(c,42,y-5,511,16,pale);const d=(inn.deliveries||[]).find(x=>x.isWicket&&x.batter===p.name);[p.name,d?(dismissalTextFromDelivery(d)||"out"):(p.balls?"not out":"did not bat"),p.runs,p.balls,p.fours,p.sixes,p.balls?fmt(p.runs/p.balls*100,1):"-"].forEach((v,j)=>text(c,[48,220,430,465,490,515,540][j],y,String(v).slice(0,26),5.1,j===0,ink));y-=16;});const ex=extrasOf(inn);text(c,48,y,`Extras ${ex.total} (wd ${ex.wd}, nb ${ex.nb}, lb ${ex.lb}, b ${ex.b})`,5.3,true,ink);text(c,390,y,`TOTAL ${inn.totalRuns||0}/${inn.totalWkts||0} (${oversOf(inn)} ov)`,5.3,true,batColor);y-=15;text(c,48,y,`Did not bat: ${(inn.battingCard||[]).filter(p=>!p.balls).map(p=>p.name).join(", ")||"None"}`,5,false,muted);y-=13;
+          const bowlerName=inn.bowler||inn.deliveries?.[0]?.bowler||"Not recorded";const ds=inn.deliveries||[];const ballEvents=Array.from({length:6},(_,k)=>ds.find(d=>Number(d.ball)===k+1));const fow=[];let running=0,wickets=0;ds.forEach(d=>{running+=Number(d.runs)||0;if(d.isWicket){wickets++;fow.push(`${wickets}-${running} (${d.batter})`);}});const bowlRuns=ds.reduce((n,d)=>n+(Number(d.runs)||0),0),bowlWkts=ds.filter(d=>d.isWicket).length,bowlDots=ds.filter(d=>(Number(d.runs)||0)===0).length;const legalBalls=ds.length;const econ=legalBalls?bowlRuns/(legalBalls/6):0;text(c,48,y,`Fall of wickets: ${fow.join(", ")||"None"}`,5,false,muted);y-=13;text(c,48,y,`${bowlName} bowling: O ${cricketOversFromBalls(legalBalls)}  M 0  R ${bowlRuns}  W ${bowlWkts}  ECON ${legalBalls?fmt(econ,2):"-"}  0s ${bowlDots}  WD 0  NB 0`,5.1,true,ink);y-=15;text(c,48,y,"BALL-BY-BALL",5.2,true,muted);y-=12;rect(c,42,y-13,511,15,[0.93,0.95,0.98]);text(c,48,y-9,"BALL",5.1,true,muted);for(let k=0;k<6;k++)text(c,125+k*70,y-9,k+1,5.1,true,ink);y-=27;text(c,48,y,"STRIKER",5.1,true,muted);for(let k=0;k<6;k++)text(c,125+k*70,y,String(ballEvents[k]?.batter||"-").slice(0,12),4.8,false,ink);y-=16;text(c,48,y,"OUTCOME",5.1,true,muted);for(let k=0;k<6;k++){const d=ballEvents[k];text(c,125+k*70,y,d?(d.isWicket?"W":String(d.outcome||d.runs)) : "-",5,false,ink);}y-=22;};
+        soInnings(a,team1,team2,colorA);soInnings(b,team2,team1,colorB);text(c,42,48,"Each side faces one over; innings ends at 2 wickets or 6 legal balls.",5.5,false,muted);pages.push(c);
+      });}
+    downloadBlob(makeScorecardPDF(pages),`${String(teamAName).replace(/[^a-z0-9]+/gi,'-')}-vs-${String(teamBName).replace(/[^a-z0-9]+/gi,'-')}-scorecard.pdf`);
 }
 function exportScorecardJPEG(result, teamAName, teamBName) {
     const html = buildScorecardExportHTML(result, teamAName, teamBName);
